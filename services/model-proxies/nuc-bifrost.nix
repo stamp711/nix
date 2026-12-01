@@ -1,10 +1,11 @@
-flake@{ inputs, lib, ... }:
+{ config, lib, ... }:
+let
+  sparkBaseUrl = lib.removeSuffix "/v1" config.modelBackends.spark.baseUrl;
+in
 {
   flake.nixosModules.nuc =
     { config, pkgs, ... }:
     {
-      imports = [ "${inputs.bifrost}/nix/modules/bifrost.nix" ];
-
       services.bifrost = {
         enable = true;
         package = pkgs.my.bifrost;
@@ -19,7 +20,7 @@ flake@{ inputs, lib, ... }:
             }
           ];
           providers.spark = {
-            network_config.base_url = lib.removeSuffix "/v1" flake.config.modelBackends.spark.baseUrl;
+            network_config.base_url = sparkBaseUrl;
             network_config.allow_private_network = true; # LAN endpoints and fake-IP DNS.
             custom_provider_config = {
               base_provider_type = "openai";
@@ -29,12 +30,7 @@ flake@{ inputs, lib, ... }:
         };
       };
 
-      systemd.services.bifrost.serviceConfig = {
-        StateDirectoryMode = "0700";
-        # Retry crashes and catalogue download failures.
-        Restart = "on-failure";
-        RestartSec = 5;
-      };
+      systemd.services.bifrost.serviceConfig.StateDirectoryMode = "0700";
 
       my.persistence.directories = [ "/var/lib/private/bifrost" ];
 

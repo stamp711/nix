@@ -22,11 +22,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.treefmt-nix.follows = "treefmt-nix";
     };
-    # Reuse the upstream service module; the package uses the stock release binary.
-    bifrost = {
-      url = "github:maximhq/bifrost?ref=transports/v2.2.5";
-      flake = false;
-    };
     flake-parts = {
       url = "github:hercules-ci/flake-parts";
       inputs.nixpkgs-lib.follows = "nixpkgs";
