@@ -112,12 +112,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-utils.inputs.systems.follows = "systems";
     };
-    oyui = {
-      url = "github:emilien-jegou/oyui";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.rust-overlay.inputs.nixpkgs.follows = "nixpkgs";
-      inputs.flake-utils.inputs.systems.follows = "systems";
-    };
     gitoui = {
       url = "github:NayJi7/gitoui";
       flake = false;
