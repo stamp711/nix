@@ -9,6 +9,8 @@
       claude-code
       cli-proxy-api
       codex
+      herdr-app
+      herdr-core
       ;
 
     dsh = inputs.llm-agents.packages.${prev.stdenv.hostPlatform.system}.dsh.overrideAttrs (old: {
