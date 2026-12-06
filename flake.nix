@@ -44,6 +44,10 @@
       url = "github:ThePrimeagen/99";
       flake = false;
     };
+    nvim-osc7577 = {
+      url = "github:jeffrom/nvim-osc7577";
+      flake = false;
+    };
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";

@@ -1033,6 +1033,22 @@
         "type": "github"
       }
     },
+    "nvim-osc7577": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795674877,
+        "narHash": "sha256-MDeYcc+/dZai8I1fmfPH7/2V6NqbQKvxvcW7CzSwieU=",
+        "owner": "jeffrom",
+        "repo": "nvim-osc7577",
+        "rev": "fed5752f1249723f73495e7fc36ae6feff011002",
+        "type": "github"
+      },
+      "original": {
+        "owner": "jeffrom",
+        "repo": "nvim-osc7577",
+        "type": "github"
+      }
+    },
     "pre-commit-hooks": {
       "inputs": {
         "flake-compat": "flake-compat_2",
@@ -1199,6 +1215,7 @@
         "nixvim": "nixvim",
         "nur": "nur",
         "nvim-99": "nvim-99",
+        "nvim-osc7577": "nvim-osc7577",
         "rex": "rex",
         "rex-pack": "rex-pack",
         "stylix": "stylix",
