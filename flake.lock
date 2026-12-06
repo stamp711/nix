@@ -1151,6 +1151,22 @@
         "url": "https://pkgs.superlogical.com/rex/nix/stable.tar.gz"
       }
     },
+    "rex-pack": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796570661,
+        "narHash": "sha256-UkaJYGo9dRi08JAE4OvbbVGoxHEW0WtyoI3fg9u4H2U=",
+        "owner": "boundsj",
+        "repo": "rex-pack",
+        "rev": "75594545bb5c6c6374ae695189b7663289503202",
+        "type": "github"
+      },
+      "original": {
+        "owner": "boundsj",
+        "repo": "rex-pack",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "NixVirt": "NixVirt",
@@ -1184,6 +1200,7 @@
         "nur": "nur",
         "nvim-99": "nvim-99",
         "rex": "rex",
+        "rex-pack": "rex-pack",
         "stylix": "stylix",
         "system-manager": "system-manager",
         "systems": "systems_2",

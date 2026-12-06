@@ -134,6 +134,10 @@
       url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    rex-pack = {
+      url = "github:boundsj/rex-pack";
+      flake = false;
+    };
     codex-web = {
       url = "github:0xcaff/codex-web";
       inputs.nixpkgs.follows = "nixpkgs";
