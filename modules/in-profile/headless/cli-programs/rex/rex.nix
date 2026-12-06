@@ -44,6 +44,11 @@ in
         })
       '';
 
+      # Reload init.lua in a running server when it changes, without restarting sessions.
+      xdg.configFile."rex/init.lua".onChange = ''
+        ${lib.getExe config.programs.rex.package} --autostart=false config reload >/dev/null 2>&1 || true
+      '';
+
       # Rex spawns login shells with REX_BIN_DIR prepended to PATH, which
       # NixOS/nix-darwin login init overwrites; restore it here.
       programs.zsh.profileExtra = lib.mkAfter posixPathGuard;
