@@ -46,6 +46,11 @@ in
         rex.set("resume.trust.nvim", {
           command = { "nvim", "-S", rex.match.under("${config.xdg.stateHome}/nvim/osc7577") },
         })
+
+        rex.set("resume.trust.jjui", {
+          command = { "jjui" },
+          detect = true,
+        })
       '';
 
       # Reload init.lua in a running server when it changes, without restarting sessions.
