@@ -122,13 +122,20 @@ in
           systemd.user.services.age-template = {
             Unit = {
               Description = "Render age templates";
+              DefaultDependencies = false;
               After = [ "agenix.service" ];
+              Before = [
+                "basic.target"
+                "shutdown.target"
+              ];
+              Conflicts = [ "shutdown.target" ];
             };
             Service = {
               Type = "oneshot";
+              TimeoutStartSec = "30s";
               ExecStart = "${renderAll}";
             };
-            Install.WantedBy = [ "default.target" ];
+            Install.WantedBy = [ "basic.target" ];
           };
 
           launchd.agents.age-template = {
