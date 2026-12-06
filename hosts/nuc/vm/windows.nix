@@ -336,6 +336,7 @@ let
         # Workaround: QEMU 10.2 has a bug where the TPM CRB chardev doesn't wake the
         # main event loop after sending a command to swtpm, causing OVMF to hang during
         # TPM init. Any QMP monitor command unblocks it by waking the main loop.
+        # https://gitlab.com/qemu-project/qemu/-/issues/4581
         systemd.services.win11-qemu-prod-watcher = {
           description = "Prod QEMU monitor on VM start (workaround for swtpm main loop wakeup bug)";
           after = [ "libvirtd.service" ];
