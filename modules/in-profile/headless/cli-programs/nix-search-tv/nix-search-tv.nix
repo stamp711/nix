@@ -22,6 +22,8 @@
           microvm = config.lib.my.mkOpts inputs.microvm.nixosModules.microvm;
           nix-homebrew = config.lib.my.mkOpts inputs.nix-homebrew.darwinModules.nix-homebrew;
           nixvirt = config.lib.my.mkOpts inputs.NixVirt.nixosModules.default;
+          rex-home = config.lib.my.mkOpts inputs.rex.homeModules.default;
+          rex-nixos = config.lib.my.mkOpts inputs.rex.nixosModules.default;
 
         };
       };
