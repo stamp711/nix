@@ -136,48 +136,6 @@
         "type": "github"
       }
     },
-    "brew-api": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796520551,
-        "narHash": "sha256-9bCk3enHTyGmjPOWLoBnDeEHKMt0ityMMNGbqNo2PDE=",
-        "owner": "BatteredBunny",
-        "repo": "brew-api",
-        "rev": "b148587aa9c4c6ae6d007065b7f073dfdebe3ecb",
-        "type": "github"
-      },
-      "original": {
-        "owner": "BatteredBunny",
-        "repo": "brew-api",
-        "type": "github"
-      }
-    },
-    "brew-nix": {
-      "inputs": {
-        "brew-api": [
-          "brew-api"
-        ],
-        "nix-darwin": [
-          "nix-darwin"
-        ],
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1792145718,
-        "narHash": "sha256-h5Go3/IBRHALRrzPivujltNar/XlQ8zddcI4tHdn5Bw=",
-        "owner": "BatteredBunny",
-        "repo": "brew-nix",
-        "rev": "c9d44a9d6014dd47c7ac542dccf89b607e3faa12",
-        "type": "github"
-      },
-      "original": {
-        "owner": "BatteredBunny",
-        "repo": "brew-nix",
-        "type": "github"
-      }
-    },
     "brew-src": {
       "flake": false,
       "locked": {
@@ -1213,8 +1171,6 @@
         "NixVirt": "NixVirt",
         "agenix": "agenix",
         "agenix-rekey": "agenix-rekey",
-        "brew-api": "brew-api",
-        "brew-nix": "brew-nix",
         "claude-code-wakatime": "claude-code-wakatime",
         "cloudflare-ips": "cloudflare-ips",
         "codex-cli-wakatime": "codex-cli-wakatime",

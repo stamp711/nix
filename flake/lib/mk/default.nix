@@ -49,7 +49,6 @@ in
     # Ours plus the inputs', for every package set however it gets instantiated.
     allOverlays = [
       inputs.agenix-rekey.overlays.default
-      inputs.brew-nix.overlays.default
       inputs.nix-alien.overlays.default
       inputs.nur.overlays.default
     ]
