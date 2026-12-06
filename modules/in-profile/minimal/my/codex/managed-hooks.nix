@@ -32,12 +32,23 @@ let
                 description = "Codex hook events to fire on.";
               };
               matcher = lib.mkOption {
-                type = lib.types.str;
-                description = "Regex over codex tool names; file edits are `apply_patch`.";
+                type = lib.types.nullOr lib.types.str;
+                default = null;
+                description = "Optional regex over codex tool names; file edits are `apply_patch`.";
               };
               command = lib.mkOption {
                 type = lib.types.path;
                 description = "Executable receiving the hook payload on stdin.";
+              };
+              timeout = lib.mkOption {
+                type = lib.types.nullOr lib.types.ints.positive;
+                default = null;
+                description = "Optional hook timeout in seconds.";
+              };
+              statusMessage = lib.mkOption {
+                type = lib.types.nullOr lib.types.str;
+                default = null;
+                description = "Optional status text shown while the hook runs.";
               };
             };
           }
@@ -52,15 +63,24 @@ let
           byEvent = lib.zipAttrs (
             lib.mapAttrsToList (
               name: hook:
-              lib.genAttrs hook.events (_: {
-                inherit (hook) matcher;
-                hooks = [
+              lib.genAttrs hook.events (
+                _:
+                self.lib.mergeDisjoint [
+                  (lib.optionalAttrs (hook.matcher != null) { inherit (hook) matcher; })
                   {
-                    type = "command";
-                    command = "${managedDir}/${name}";
+                    hooks = [
+                      (self.lib.mergeDisjoint [
+                        {
+                          type = "command";
+                          command = "${managedDir}/${name}";
+                        }
+                        (lib.optionalAttrs (hook.timeout != null) { inherit (hook) timeout; })
+                        (lib.optionalAttrs (hook.statusMessage != null) { inherit (hook) statusMessage; })
+                      ])
+                    ];
                   }
-                ];
-              })
+                ]
+              )
             ) cfg
           );
         in
