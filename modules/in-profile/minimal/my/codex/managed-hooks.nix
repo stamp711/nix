@@ -26,6 +26,7 @@ let
                     "SubagentStart"
                     "SubagentStop"
                     "Stop"
+                    "Interrupt"
                     "UserPromptSubmit"
                   ]
                 );
