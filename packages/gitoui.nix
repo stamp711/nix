@@ -5,7 +5,7 @@
     {
       packages.gitoui = pkgs.rustPlatform.buildRustPackage {
         pname = "gitoui";
-        version = inputs.gitoui.shortRev or "dirty";
+        version = inputs.gitoui.shortRev;
         src = inputs.gitoui;
         cargoLock.lockFile = "${inputs.gitoui}/Cargo.lock";
         nativeBuildInputs = [ pkgs.pkg-config ];
