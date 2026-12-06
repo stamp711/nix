@@ -26,21 +26,27 @@
       codex-wakatime =
         let
           src = "${inputs.codex-cli-wakatime}/plugins/codex-cli-wakatime"; # Codex plugin lives in a marketplace subdir
+          manifest = builtins.fromJSON (builtins.readFile "${src}/.codex-plugin/plugin.json");
           run = pkgs.writeShellScript "codex-cli-wakatime-run" ''
             export PATH=${pkgs.wakatime-cli}/bin:$PATH
             unset NODE_OPTIONS
             exec ${pkgs.nodejs}/bin/node ${src}/bin/codex-cli-wakatime.js --background
           '';
         in
-        pkgs.runCommand "codex-cli-wakatime" { } ''
-          cp -r ${src} $out
-          chmod -R +w $out
-          install -m755 ${run} $out/scripts/run
-        '';
+        pkgs.runCommand "${manifest.name}-${manifest.version}"
+          {
+            pname = manifest.name;
+            inherit (manifest) version;
+          }
+          ''
+            cp -r ${src} $out
+            chmod -R +w $out
+            install -m755 ${run} $out/scripts/run
+          '';
     in
     {
       programs.claude-code.plugins.${claude-wakatime-plugin-name} = claude-wakatime;
-      # Read the built manifest's name/version instead of derivation metadata (0.0.0).
-      programs.codex.plugins = [ "${codex-wakatime}" ];
+      # Pass as a derivation (not an interpolated string) so Home Manager takes the static plugin path with force = true.
+      programs.codex.plugins = [ codex-wakatime ];
     };
 }
