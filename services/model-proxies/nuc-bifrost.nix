@@ -4,11 +4,10 @@ let
 in
 {
   flake.nixosModules.nuc =
-    { config, pkgs, ... }:
+    { config, ... }:
     {
       services.bifrost = {
         enable = true;
-        package = pkgs.my.bifrost;
         host = "0.0.0.0";
         settings = {
           # Default split mode preserves UI-managed providers and keys.
