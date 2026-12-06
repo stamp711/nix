@@ -12,6 +12,7 @@
       herdr-app
       herdr-core
       ;
+    pi-coding-agent = inputs.llm-agents.packages.${prev.stdenv.hostPlatform.system}.pi;
 
     dsh = inputs.llm-agents.packages.${prev.stdenv.hostPlatform.system}.dsh.overrideAttrs (old: {
       postInstall = (old.postInstall or "") + ''
