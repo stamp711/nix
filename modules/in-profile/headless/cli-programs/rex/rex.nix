@@ -10,6 +10,13 @@ let
   '';
 in
 {
+  # Expose xterm-rex in /run/current-system/sw/share/terminfo so sudo/su find it.
+  flake.nixosModules.cli-programs =
+    { pkgs, ... }:
+    {
+      environment.systemPackages = [ inputs.rex.packages.${pkgs.stdenv.hostPlatform.system}.rex ];
+    };
+
   flake.homeModules.cli-programs =
     { config, pkgs, ... }:
     {
@@ -17,6 +24,17 @@ in
 
       programs.rex.enable = true;
       services.rex.enable = pkgs.stdenv.hostPlatform.isLinux;
+
+      # Upstream rex package omits shell completions; generate them here.
+      home.packages = [
+        (pkgs.runCommand "rex-completions" { nativeBuildInputs = [ pkgs.installShellFiles ]; } ''
+          rex=${lib.getExe config.programs.rex.package}
+          installShellCompletion --cmd rex \
+            --bash <("$rex" completion bash) \
+            --zsh <("$rex" completion zsh) \
+            --fish <("$rex" completion fish)
+        '')
+      ];
 
       programs.rex.config = /* lua */ ''
         -- TODO: drop once Rex ships a built-in agy resume rule.
