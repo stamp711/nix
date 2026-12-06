@@ -18,6 +18,14 @@ in
       programs.rex.enable = true;
       services.rex.enable = pkgs.stdenv.hostPlatform.isLinux;
 
+      programs.rex.config = /* lua */ ''
+        -- TODO: drop once Rex ships a built-in agy resume rule.
+        -- Built-in resume rules already cover claude and codex; add agy here.
+        rex.set("resume.trust.agy", {
+          command = { "agy", "--resume", rex.match.uuid() },
+        })
+      '';
+
       # Rex spawns login shells with REX_BIN_DIR prepended to PATH, which
       # NixOS/nix-darwin login init overwrites; restore it here.
       programs.zsh.profileExtra = lib.mkAfter posixPathGuard;
