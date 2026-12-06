@@ -46,7 +46,7 @@ in
 
       # Reload init.lua in a running server when it changes, without restarting sessions.
       xdg.configFile."rex/init.lua".onChange = ''
-        ${lib.getExe config.programs.rex.package} --autostart=false config reload >/dev/null 2>&1 || true
+        ${lib.getExe config.programs.rex.package} --autostart=false config reload >/dev/null || true
       '';
 
       # Rex spawns login shells with REX_BIN_DIR prepended to PATH, which
