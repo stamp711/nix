@@ -65,7 +65,7 @@
 
       environment.systemPackages = [
         pkgs.rdma-core
-        pkgs.nvtopPackages.nvidia
+        pkgs.nvtop
         pkgs.cudaPackages.nsight_systems
         pkgs.cudaPackages.nsight_compute
       ];

@@ -4,7 +4,6 @@
     { config, ... }:
     {
       boot.extraModulePackages = [
-        (config.boot.kernelPackages.callPackage ./soundwire-intel.nix { })
         (config.boot.kernelPackages.callPackage ./surface-gpe.nix { })
       ];
 
