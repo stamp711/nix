@@ -33,10 +33,6 @@
             ++ allowRead "/nix/store/**"
             ++ allowRead "/tmp/**";
           };
-        statusLine = {
-          type = "command";
-          command = "bash ${./statusline.sh}";
-        };
       };
 
     };
