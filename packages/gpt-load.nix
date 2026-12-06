@@ -5,12 +5,12 @@
     lib.optionalAttrs (system == "x86_64-linux") {
       packages.gpt-load = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
         pname = "gpt-load";
-        version = "2.0.0-rc.58";
+        version = "2.0.0-rc.69";
 
         # Upstream's static binary includes the web UI.
         src = pkgs.fetchurl {
           url = "https://github.com/tbphp/gpt-load/releases/download/v${finalAttrs.version}/gpt-load-linux-amd64";
-          sha256 = "9aa4255a96f18dfc7c47dfd4fae809186b137a095a846bec7f2e38dafb4e828d";
+          hash = "sha256-IF5uWSlMf2uqv8ky+hmtPH2UacjqAjg0GTburI1IUyo=";
         };
 
         dontUnpack = true;
