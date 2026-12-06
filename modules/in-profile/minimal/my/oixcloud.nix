@@ -1,7 +1,7 @@
 { lib, self, ... }:
 let
   # Everything a caller sets on either platform.
-  oixcloudOptions = lib: {
+  oixcloudOptions = pkgs: {
     enable = lib.mkEnableOption "the oixCloud external-proxy helper";
     port = lib.mkOption {
       type = lib.types.port;
@@ -12,11 +12,6 @@ let
       type = lib.types.port;
       default = 7200;
       description = "First port of the node mapping range.";
-    };
-    mapPortCount = lib.mkOption {
-      type = lib.types.ints.positive;
-      default = 100;
-      description = "Node mapping ports from {option}`my.oixcloud.mapBasePort` upwards.";
     };
     udpAdvertiseAddress = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
@@ -66,6 +61,20 @@ let
         }
       );
     };
+    settings = lib.mkOption {
+      inherit (pkgs.formats.json { }) type;
+      default = { };
+      example = {
+        outboundInterface = "en0";
+        simpleRules = false;
+      };
+      description = ''
+        Extra keys merged into upstream's {file}`config.json`.
+        Must not collide with module-managed keys (`accessToken`, `proxyMode`,
+        `servePort`, `mapBasePort`, `listenAddress`, `lanAuth`,
+        `udpAdvertiseAddress`, `udpPortRange`).
+      '';
+    };
   };
 
   templateName = "oixcloud.json";
@@ -78,6 +87,7 @@ let
     ];
     content = builtins.toJSON (
       self.lib.mergeDisjoint [
+        cfg.settings
         {
           accessToken = "$accessToken";
           # Upstream's default, spelled out because mapBasePort and the firewall assume it.
@@ -105,14 +115,19 @@ let
 in
 {
   flake.nixosModules.my =
-    { config, ... }:
+    { config, pkgs, ... }:
     let
       cfg = config.my.oixcloud;
     in
     {
       options.my.oixcloud = self.lib.mergeDisjoint [
-        (oixcloudOptions lib)
+        (oixcloudOptions pkgs)
         {
+          mapPortCount = lib.mkOption {
+            type = lib.types.ints.positive;
+            default = 200;
+            description = "Node mapping ports from {option}`my.oixcloud.mapBasePort` upwards.";
+          };
           openFirewall = lib.mkOption {
             type = lib.types.bool;
             default = true;
@@ -132,6 +147,13 @@ in
           template = config.my.age-template.files.${templateName};
         in
         {
+          assertions = [
+            {
+              assertion = (cfg.settings.outboundInterface or null) == null;
+              message = "my.oixcloud.settings.outboundInterface is only supported on macOS.";
+            }
+          ];
+
           my.age-template.files.${templateName} = lib.mkMerge [
             (templateFile cfg)
             {
@@ -212,7 +234,7 @@ in
       cfg = config.my.oixcloud;
     in
     {
-      options.my.oixcloud = oixcloudOptions lib;
+      options.my.oixcloud = oixcloudOptions pkgs;
 
       config = lib.mkIf cfg.enable (
         let
