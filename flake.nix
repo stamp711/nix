@@ -157,14 +157,6 @@
       url = "github:halfwhey/nix-apple-container";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    homebrew-core = {
-      url = "github:homebrew/homebrew-core";
-      flake = false;
-    };
-    homebrew-cask = {
-      url = "github:homebrew/homebrew-cask";
-      flake = false;
-    };
     homebrew-orca = {
       url = "github:stablyai/homebrew-orca";
       flake = false;

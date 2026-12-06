@@ -644,38 +644,6 @@
         "type": "github"
       }
     },
-    "homebrew-cask": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796532968,
-        "narHash": "sha256-GkLwUxbh9JpX4fMAU4+d+tXdPu0273thiIpwttAHTWk=",
-        "owner": "homebrew",
-        "repo": "homebrew-cask",
-        "rev": "12c654aaf878441276961c45b528f7ff0dce6724",
-        "type": "github"
-      },
-      "original": {
-        "owner": "homebrew",
-        "repo": "homebrew-cask",
-        "type": "github"
-      }
-    },
-    "homebrew-core": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796531803,
-        "narHash": "sha256-Bix/ycLxVkUglv/0dzHRBTJdZC4RcKVkX5QyFsUQhPQ=",
-        "owner": "homebrew",
-        "repo": "homebrew-core",
-        "rev": "db9277cbd6697033326c1aaaa3b86d0f7a8a55d4",
-        "type": "github"
-      },
-      "original": {
-        "owner": "homebrew",
-        "repo": "homebrew-core",
-        "type": "github"
-      }
-    },
     "homebrew-orca": {
       "flake": false,
       "locked": {
@@ -1197,8 +1165,6 @@
         "flake-parts": "flake-parts",
         "gitoui": "gitoui",
         "home-manager": "home-manager",
-        "homebrew-cask": "homebrew-cask",
-        "homebrew-core": "homebrew-core",
         "homebrew-orca": "homebrew-orca",
         "impermanence": "impermanence",
         "import-dir": "import-dir",

@@ -11,8 +11,6 @@
         autoMigrate = true; # auto migrate existing Homebrew installation
         user = config.my.primaryUser;
         taps = {
-          "homebrew/homebrew-core" = inputs.homebrew-core;
-          "homebrew/homebrew-cask" = inputs.homebrew-cask;
           "stablyai/homebrew-orca" = inputs.homebrew-orca;
         };
       };
