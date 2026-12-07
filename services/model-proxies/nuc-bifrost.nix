@@ -8,7 +8,6 @@ in
     {
       services.bifrost = {
         enable = true;
-        host = "0.0.0.0";
         settings = {
           # Default split mode preserves UI-managed providers and keys.
           client.log_retention_days = 30; # Default 0 disables cleanup.
@@ -43,5 +42,16 @@ in
       systemd.tmpfiles.rules = [
         "d ${config.my.persistence.path}/var/lib/private 0700 root root -"
       ];
+
+      services.traefik.dynamicConfigOptions.http = {
+        routers.bifrost = {
+          rule = "Host(`bifrost.nuc.apric.net`) || Host(`bifrost.apric.net`)";
+          service = "bifrost";
+        };
+        services.bifrost.loadBalancer.servers = [
+          { url = "http://127.0.0.1:${toString config.services.bifrost.port}"; }
+        ];
+      };
+
     };
 }
