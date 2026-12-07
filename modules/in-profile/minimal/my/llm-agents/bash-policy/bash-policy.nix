@@ -86,76 +86,9 @@ let
         };
       };
     };
-
-  # The hook an agent runs before every command.
-  # Payload on stdin, verdict back as the JSON it expects. One script for both agents,
-  # because both hold the command in tool_input.command and read the same answer.
-  hook =
-    { config, pkgs }:
-    pkgs.writeShellScript "bash-policy-hook" ''
-      command=$(${lib.getExe pkgs.jq} -r '.tool_input.command // empty') || exit 0
-      [ -n "$command" ] || exit 0
-
-      # A command it could not judge stops nothing.
-      verdict=$(printf '%s' "$command" | ${lib.getExe config.my.llm-agents.bash-policy.check}) && exit 0
-      [ -n "$verdict" ] || exit 0
-
-      printf '%s' "$verdict" | ${lib.getExe pkgs.jq} '{
-        hookSpecificOutput: { hookEventName: "PreToolUse" } + (
-          if .decision == "note"
-          then { additionalContext: .reason }
-          else { permissionDecision: .decision, permissionDecisionReason: .reason }
-          end
-        )
-      }'
-    '';
-
-  claude =
-    { config, pkgs, ... }:
-    lib.mkIf (config.my.llm-agents.bash-policy.rules != { }) {
-      programs.claude-code.settings.hooks.PreToolUse = [
-        {
-          matcher = "Bash";
-          hooks = [
-            {
-              type = "command";
-              command = "${hook { inherit config pkgs; }}";
-            }
-          ];
-        }
-      ];
-    };
-
-  codex =
-    { config, pkgs, ... }:
-    lib.mkIf (config.my.llm-agents.bash-policy.rules != { }) {
-      my.codex.managedHooks.bash-policy = {
-        events = [ "PreToolUse" ];
-        # In a hook payload codex calls all of its shell tools `Bash`, code mode included.
-        matcher = "Bash";
-        command = hook { inherit config pkgs; };
-      };
-    };
 in
 {
-  flake.homeModules.my = {
-    imports = [
-      policy
-      claude
-    ];
-  };
-
-  flake.nixosModules.my = {
-    imports = [
-      policy
-      codex
-    ];
-  };
-
-  flake.darwinModules.my = {
-    imports = [
-      policy
-      codex
-    ];
-  };
+  flake.homeModules.my = policy;
+  flake.nixosModules.my = policy;
+  flake.darwinModules.my = policy;
 }
