@@ -5,7 +5,7 @@
     let
       tunnelId = "b2cf7941-2ee4-4aab-bba6-3b261a13460b";
       tunnelCredentials = self.lib.mkAgeSecret config {
-        rekeyFile = ./cloudflared-credentials.json.age;
+        rekeyFile = ./credentials.json.age;
       };
     in
     {
@@ -23,7 +23,7 @@
       };
 
       systemd.services."cloudflared-tunnel-${tunnelId}".restartTriggers = [
-        ./cloudflared-credentials.json.age
+        ./credentials.json.age
       ];
 
     };

@@ -14,22 +14,34 @@
             asDefault = true;
             address = ":443";
             http.tls = { };
+            http.middlewares = [ "no-cors@file" ];
           };
           https-auth = {
             asDefault = true;
             address = "127.0.0.1:18443";
             http.tls = { };
-            http.middlewares = [ "authelia@file" ];
+            http.middlewares = [
+              "authelia@file"
+              "no-cors@file"
+            ];
           };
         };
 
-        # Read certificate files.
-        dynamicConfigOptions.tls.certificates = [
-          {
-            certFile = "${config.security.acme.certs.nuc.directory}/fullchain.pem";
-            keyFile = "${config.security.acme.certs.nuc.directory}/key.pem";
-          }
-        ];
+        dynamicConfigOptions = {
+          # Strip backend CORS allow headers by default so services fail closed.
+          http.middlewares.no-cors.headers.customResponseHeaders = {
+            Access-Control-Allow-Origin = "";
+            Access-Control-Allow-Credentials = "";
+          };
+
+          # Read certificate files.
+          tls.certificates = [
+            {
+              certFile = "${config.security.acme.certs.nuc.directory}/fullchain.pem";
+              keyFile = "${config.security.acme.certs.nuc.directory}/key.pem";
+            }
+          ];
+        };
       };
     };
 }
