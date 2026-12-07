@@ -1,16 +1,39 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  self,
+  ...
+}:
 let
   sparkBaseUrl = lib.removeSuffix "/v1" config.modelBackends.spark.baseUrl;
+  hosts = [
+    "bifrost.nuc.apric.net"
+    "bifrost.apric.net"
+  ];
 in
 {
   flake.nixosModules.nuc =
     { config, ... }:
+    let
+      setupToken = self.lib.mkAgeSecret config {
+        rekeyFile = ./setup-token.env.age;
+        generator.script = { pkgs, ... }: ''
+          printf 'BIFROST_SETUP_TOKEN=%s\n' "$(${lib.getExe pkgs.openssl} rand -hex 32)"
+        '';
+      };
+    in
     {
+      age.secrets = setupToken.ageSecret;
+
       services.bifrost = {
         enable = true;
+        environmentFile = setupToken.path; # for initial dashboard auth setup
         settings = {
-          # Default split mode preserves UI-managed providers and keys.
-          client.log_retention_days = 30; # Default 0 disables cleanup.
+          client = {
+            log_retention_days = 30; # Default 0 disables cleanup.
+            enforce_auth_on_inference = false;
+            allowed_origins = map (h: "https://${h}") hosts;
+          };
           plugins = [
             {
               name = "telemetry"; # Local Prometheus metrics.
@@ -45,7 +68,7 @@ in
 
       services.traefik.dynamicConfigOptions.http = {
         routers.bifrost = {
-          rule = "Host(`bifrost.nuc.apric.net`) || Host(`bifrost.apric.net`)";
+          rule = lib.concatMapStringsSep " || " (h: "Host(`${h}`)") hosts;
           service = "bifrost";
         };
         services.bifrost.loadBalancer.servers = [
