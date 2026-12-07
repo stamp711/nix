@@ -154,6 +154,10 @@
       url = "github:boundsj/rex-pack";
       flake = false;
     };
+    session-migrate = {
+      url = "github:xhluca/session-migrate";
+      flake = false;
+    };
     codex-web = {
       url = "github:0xcaff/codex-web";
       inputs.nixpkgs.follows = "nixpkgs";

@@ -1269,6 +1269,7 @@
         "ponytail": "ponytail",
         "rex": "rex",
         "rex-pack": "rex-pack",
+        "session-migrate": "session-migrate",
         "stylix": "stylix",
         "system-manager": "system-manager",
         "systems": "systems_2",
@@ -1278,6 +1279,22 @@
         "zig2nix": "zig2nix",
         "zls": "zls",
         "zsh-bench": "zsh-bench"
+      }
+    },
+    "session-migrate": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795113786,
+        "narHash": "sha256-/ewltqvt8sz7psvv6glRRzY9iUEOkIpPeqYzWxu6Sc4=",
+        "owner": "xhluca",
+        "repo": "session-migrate",
+        "rev": "fefb719088dc0157b16f071065daa30434a0b980",
+        "type": "github"
+      },
+      "original": {
+        "owner": "xhluca",
+        "repo": "session-migrate",
+        "type": "github"
       }
     },
     "spectrum": {
