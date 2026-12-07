@@ -52,6 +52,10 @@
       url = "github:lxdlam/pi-bifrost-provider";
       flake = false;
     };
+    pi-compact-tools = {
+      url = "github:nedleeds/pi-compact-tools";
+      flake = false;
+    };
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";

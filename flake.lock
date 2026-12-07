@@ -1065,6 +1065,22 @@
         "type": "github"
       }
     },
+    "pi-compact-tools": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794468233,
+        "narHash": "sha256-TQ/vMn+LdP5EZ9HelygBNpGwmwYrmZvJzBry0Usu6jo=",
+        "owner": "nedleeds",
+        "repo": "pi-compact-tools",
+        "rev": "3f07f6f24848e23748aa4b22710de28e8aebe065",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nedleeds",
+        "repo": "pi-compact-tools",
+        "type": "github"
+      }
+    },
     "pre-commit-hooks": {
       "inputs": {
         "flake-compat": "flake-compat_2",
@@ -1233,6 +1249,7 @@
         "nvim-99": "nvim-99",
         "nvim-osc7577": "nvim-osc7577",
         "pi-bifrost-provider": "pi-bifrost-provider",
+        "pi-compact-tools": "pi-compact-tools",
         "rex": "rex",
         "rex-pack": "rex-pack",
         "stylix": "stylix",
