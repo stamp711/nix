@@ -48,6 +48,10 @@
       url = "github:jeffrom/nvim-osc7577";
       flake = false;
     };
+    pi-bifrost-provider = {
+      url = "github:lxdlam/pi-bifrost-provider";
+      flake = false;
+    };
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";

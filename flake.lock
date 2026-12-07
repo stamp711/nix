@@ -1049,6 +1049,22 @@
         "type": "github"
       }
     },
+    "pi-bifrost-provider": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796414923,
+        "narHash": "sha256-8YIUDYUKlTXT6paxLB20Yoyw45QxwQKwqkNFzBxxwbU=",
+        "owner": "lxdlam",
+        "repo": "pi-bifrost-provider",
+        "rev": "c2b605fd61ba807ea61a1e2b71f24f3f6128aee7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "lxdlam",
+        "repo": "pi-bifrost-provider",
+        "type": "github"
+      }
+    },
     "pre-commit-hooks": {
       "inputs": {
         "flake-compat": "flake-compat_2",
@@ -1216,6 +1232,7 @@
         "nur": "nur",
         "nvim-99": "nvim-99",
         "nvim-osc7577": "nvim-osc7577",
+        "pi-bifrost-provider": "pi-bifrost-provider",
         "rex": "rex",
         "rex-pack": "rex-pack",
         "stylix": "stylix",

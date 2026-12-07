@@ -1,0 +1,204 @@
+--- a/index.ts
++++ b/index.ts
+@@ -280,6 +280,9 @@
+ export interface ModelMetadata {
+ 	contextWindow?: number;
+ 	maxTokens?: number;
++	reasoning?: boolean;
++	supportedEfforts?: string[];
++	inputModalities?: string[];
+ }
+ 
+ /** Lookup keyed by {@link normalizeModelKey}. */
+@@ -287,14 +290,14 @@
+ 
+ /**
+  * Normalize a model id for cross-catalog comparison: lower-case, without a
+- * `:free`-style tag or an `-YYYYMMDD` release-date suffix.
++ * `:free`-style tag or a `-YYYYMMDD` / `-YYYY-MM-DD` release-date suffix.
+  */
+ export function normalizeModelKey(id: string): string {
+ 	return id
+ 		.trim()
+ 		.toLowerCase()
+ 		.replace(/:[a-z0-9._-]+$/u, "")
+-		.replace(/-\d{8}$/u, "");
++		.replace(/-(?:\d{8}|\d{4}-\d{2}-\d{2})$/u, "");
+ }
+ 
+ /**
+@@ -310,12 +313,48 @@
+ 	return segments[segments.length - 1] ?? "";
+ }
+ 
+-/** Resolve limits for a Bifrost model id, or `undefined` when unknown. */
++/** Resolve limits and capabilities for a Bifrost model id, or `undefined` when unknown. */
+ export function metadataFor(index: ModelMetadataIndex | undefined, modelId: string): ModelMetadata | undefined {
+ 	if (!index) return undefined;
+ 	return index.get(modelKey(modelId));
+ }
+ 
++function extractEfforts(entry: Record<string, unknown>): string[] | undefined {
++	const options = entry.reasoning_options;
++	if (!Array.isArray(options)) return undefined;
++	const efforts: string[] = [];
++	for (const option of options) {
++		if (!option || typeof option !== "object") continue;
++		const record = option as { type?: unknown; values?: unknown };
++		if (record.type !== "effort" || !Array.isArray(record.values)) continue;
++		for (const value of record.values) {
++			if (typeof value === "string" && value.trim()) efforts.push(value.trim().toLowerCase());
++		}
++	}
++	return efforts.length > 0 ? [...new Set(efforts)] : undefined;
++}
++
++function extractInputModalities(entry: Record<string, unknown>): string[] | undefined {
++	const modalities = (entry.modalities as { input?: unknown } | undefined)?.input;
++	if (!Array.isArray(modalities)) return undefined;
++	const values = modalities
++		.filter((value): value is string => typeof value === "string" && value.trim().length > 0)
++		.map((value) => value.trim().toLowerCase());
++	return values.length > 0 ? [...new Set(values)] : undefined;
++}
++
++/** Most-reported boolean; ties favor true (gateways drop capabilities more often than they invent them). */
++function majorityBoolean(values: readonly (boolean | undefined)[]): boolean | undefined {
++	let yes = 0;
++	let no = 0;
++	for (const value of values) {
++		if (value === true) yes += 1;
++		else if (value === false) no += 1;
++	}
++	if (yes === 0 && no === 0) return undefined;
++	return yes >= no;
++}
++
+ /**
+  * Build a lookup from a models.dev `api.json` document, or from any object
+  * shaped `{ provider: { models: { id: { limit: { context, output } } } } }`.
+@@ -342,23 +381,54 @@
+ 		const models = (provider as { models?: Record<string, unknown> } | undefined)?.models;
+ 		if (!models || typeof models !== "object") continue;
+ 		for (const [id, entry] of Object.entries(models)) {
+-			const limit = (entry as { limit?: { context?: unknown; output?: unknown } } | undefined)?.limit;
++			if (!entry || typeof entry !== "object") continue;
++			const record = entry as Record<string, unknown>;
++			const limit = record.limit as { context?: unknown; output?: unknown } | undefined;
+ 			const contextWindow = positiveInteger(limit?.context);
+ 			const maxTokens = positiveInteger(limit?.output);
+-			if (contextWindow === undefined && maxTokens === undefined) continue;
++			const reasoning = typeof record.reasoning === "boolean" ? record.reasoning : undefined;
++			const supportedEfforts = extractEfforts(record);
++			const inputModalities = extractInputModalities(record);
++			if (
++				contextWindow === undefined &&
++				maxTokens === undefined &&
++				reasoning === undefined &&
++				supportedEfforts === undefined &&
++				inputModalities === undefined
++			) {
++				continue;
++			}
+ 			const key = modelKey(id);
+ 			if (!key) continue;
++			const item: ModelMetadata = { contextWindow, maxTokens, reasoning, supportedEfforts, inputModalities };
+ 			const existing = candidates.get(key);
+-			if (existing) existing.push({ contextWindow, maxTokens });
+-			else candidates.set(key, [{ contextWindow, maxTokens }]);
++			if (existing) existing.push(item);
++			else candidates.set(key, [item]);
+ 		}
+ 	}
+ 
+ 	const index: ModelMetadataIndex = new Map();
+ 	for (const [key, entries] of candidates) {
++		const reasoning = majorityBoolean(entries.map((entry) => entry.reasoning));
++		const effortEntries = entries.filter((entry) => entry.reasoning === true && entry.supportedEfforts?.length);
++		const candidateEfforts = [...new Set(effortEntries.flatMap((entry) => entry.supportedEfforts ?? []))];
++		const mergedEfforts = candidateEfforts.filter(
++			(effort) => majorityBoolean(effortEntries.map((entry) => entry.supportedEfforts?.includes(effort) ?? false)) === true,
++		);
++		const supportedEfforts = mergedEfforts.length > 0 ? mergedEfforts : undefined;
++		const supportsImage = majorityBoolean(
++			entries.map((entry) => (entry.inputModalities ? entry.inputModalities.includes("image") : undefined)),
++		);
++		const inputModalities = supportsImage === undefined ? undefined : supportsImage ? ["text", "image"] : ["text"];
++		const capabilities: Partial<ModelMetadata> = {
++			...(reasoning !== undefined ? { reasoning } : {}),
++			...(supportedEfforts !== undefined ? { supportedEfforts } : {}),
++			...(inputModalities !== undefined ? { inputModalities } : {}),
++		};
+ 		const contextWindow = majorityValue(entries.map((entry) => entry.contextWindow));
+ 		if (contextWindow === undefined) {
+-			index.set(key, { maxTokens: majorityValue(entries.map((entry) => entry.maxTokens)) });
++			const maxTokens = majorityValue(entries.map((entry) => entry.maxTokens));
++			index.set(key, { ...(maxTokens !== undefined ? { maxTokens } : {}), ...capabilities });
+ 			continue;
+ 		}
+ 		// Output caps belong to the window they were reported with; mixing them across windows would
+@@ -366,7 +436,7 @@
+ 		const maxTokens = majorityValue(
+ 			entries.filter((entry) => entry.contextWindow === contextWindow).map((entry) => entry.maxTokens),
+ 		);
+-		index.set(key, { contextWindow, maxTokens });
++		index.set(key, { contextWindow, maxTokens, ...capabilities });
+ 	}
+ 	return index;
+ }
+@@ -600,8 +670,9 @@
+ 	return methods.some((method) => /chat|message|generate|completion/u.test(method));
+ }
+ 
+-function thinkingLevelMap(model: BifrostModel): ThinkingLevelMap | undefined {
+-	const supported = model.reasoning?.supported_efforts?.map((effort) => effort.toLowerCase());
++function thinkingLevelMap(model: BifrostModel, metadata?: ModelMetadata): ThinkingLevelMap | undefined {
++	const declared = model.reasoning?.supported_efforts?.map((effort) => effort.toLowerCase());
++	const supported = declared?.length ? declared : metadata?.supportedEfforts;
+ 	if (!supported?.length) return undefined;
+ 	const has = (level: string) => supported.includes(level);
+ 	return {
+@@ -656,8 +727,11 @@
+ 	const contextWindow = declaredContextWindow(model) ?? metadata?.contextWindow ?? DEFAULT_CONTEXT_WINDOW;
+ 	const maxTokens = Math.min(contextWindow, declaredMaxTokens(model) ?? metadata?.maxTokens ?? DEFAULT_MAX_TOKENS);
+ 	const parameters = model.supported_parameters?.map((parameter) => parameter.toLowerCase()) ?? [];
+-	const reasoning = model.reasoning !== undefined || parameters.some((parameter) => parameter.includes("reasoning"));
+-	const inputModalities = model.architecture?.input_modalities?.map((modality) => modality.toLowerCase()) ?? [];
++	const declaredReasoning =
++		model.reasoning !== undefined || parameters.some((parameter) => parameter.includes("reasoning"));
++	const reasoning = declaredReasoning || metadata?.reasoning === true;
++	const declaredModalities = (model.architecture?.input_modalities ?? []).map((modality) => modality.toLowerCase());
++	const inputModalities = declaredModalities.length > 0 ? declaredModalities : (metadata?.inputModalities ?? []);
+ 	const inputPrice = pricePerMillion(model.pricing?.prompt) ?? 0;
+ 	const outputPrice = pricePerMillion(model.pricing?.completion) ?? 0;
+ 
+@@ -665,7 +739,7 @@
+ 		id,
+ 		name: nonEmpty(model.normalized_name) ?? nonEmpty(model.name) ?? id,
+ 		reasoning,
+-		thinkingLevelMap: reasoning ? thinkingLevelMap(model) : undefined,
++		thinkingLevelMap: reasoning ? thinkingLevelMap(model, metadata) : undefined,
+ 		input: inputModalities.some((modality) => modality.includes("image")) ? ["text", "image"] : ["text"],
+ 		cost: {
+ 			input: inputPrice,
+@@ -747,8 +821,10 @@
+ 	const chatModels = data.filter(isChatModel);
+ 	const missingLimits = (entry: BifrostModel): boolean =>
+ 		declaredContextWindow(entry) === undefined && declaredMaxTokens(entry) === undefined;
++	const missingCapabilities = (entry: BifrostModel): boolean =>
++		!entry.reasoning?.supported_efforts?.length || !entry.architecture?.input_modalities?.length;
+ 	let metadata: ModelMetadataIndex | undefined;
+-	if (options.metadata !== null && chatModels.some(missingLimits)) {
++	if (options.metadata !== null && chatModels.some((entry) => missingLimits(entry) || missingCapabilities(entry))) {
+ 		metadata = options.metadata ?? (await loadMetadataIndex({ signal: options.signal }));
+ 	}
+ 	const models = data
+@@ -760,7 +836,7 @@
+ 	}
+ 	announceMissingContext(
+ 		chatModels
+-			.filter((entry) => missingLimits(entry) && metadataFor(metadata, entry.id ?? "") === undefined)
++			.filter((entry) => missingLimits(entry) && metadataFor(metadata, entry.id ?? "")?.contextWindow === undefined)
+ 			.map((entry) => nonEmpty(entry.id))
+ 			.filter((id): id is string => id !== undefined),
+ 		options.overrides,
