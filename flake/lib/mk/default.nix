@@ -32,7 +32,7 @@ let
             # Used on the workstation; hosts decrypt with age.identityPaths.
             masterIdentities = [
               {
-                identity = ./ssh-age.pub;
+                identity = "${./ssh-age.pub}"; # interpolate to a store path string or rekey breaks under lazy-trees.
                 pubkey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHdOxmUp8REg9IBoipLV40VYmLNiD6+TUUHb/ofyor60 ssh-age";
               }
             ];
