@@ -161,12 +161,6 @@
       url = "github:xhluca/session-migrate";
       flake = false;
     };
-    codex-web = {
-      url = "github:0xcaff/codex-web";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.treefmt-nix.follows = "treefmt-nix";
-      inputs.flake-utils.inputs.systems.follows = "systems";
-    };
     claude-code-wakatime = {
       url = "github:wakatime/claude-code-wakatime";
       flake = false;
