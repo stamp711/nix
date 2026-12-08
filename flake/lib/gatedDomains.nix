@@ -1,4 +1,6 @@
-# Domains routed via the US-residential egress path (charon allowlist == proxyRouter gate).
+# Domains that should use US residential egress.
+# - `my.proxyRouter` routes matching requests to the machine's `native` proxy group.
+# - The NUC's forward-proxy VM uses this list as its allowlist.
 {
   flake.lib.gatedDomains = [
     # Residential

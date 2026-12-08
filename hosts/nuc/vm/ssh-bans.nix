@@ -9,6 +9,5 @@
     in
     {
       microvm.vms.ariadne.config = bans;
-      microvm.vms.charon.config = bans;
     };
 }
