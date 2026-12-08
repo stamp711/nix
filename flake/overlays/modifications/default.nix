@@ -39,8 +39,11 @@
     };
 
     # GameScope HDR toggle patch.
+    # Applied in postPatch with --fuzz=0 because an upstream nixpkgs gamescope patch relies on fuzz.
     gamescope = prev.gamescope.overrideAttrs (old: {
-      patches = (old.patches or [ ]) ++ [ ./gamescope-nvidia-hdr-toggle-flicker.patch ];
+      postPatch = (old.postPatch or "") + ''
+        patch --batch --fuzz=0 -p1 < ${./gamescope-nvidia-hdr-toggle-flicker.patch}
+      '';
     });
 
     # Let any keyboard trigger DWT on internal touchpads.
@@ -64,6 +67,7 @@
         # Let `attach --config` re-bind keys.
         ./zellij-attach-keybinds.patch
       ];
+      patchFlags = prev.lib.unique ((old.patchFlags or [ "-p1" ]) ++ [ "--fuzz=0" ]);
     });
 
     vimPlugins = prev.vimPlugins.extend (
@@ -97,6 +101,7 @@
         # closingLine foldtext option.
         nvim-origami = super.nvim-origami.overrideAttrs (old: {
           patches = (old.patches or [ ]) ++ [ ./origami-closingline.patch ];
+          patchFlags = (old.patchFlags or [ "-p1" ]) ++ [ "--fuzz=0" ];
         });
 
       }

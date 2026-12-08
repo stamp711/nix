@@ -17,8 +17,8 @@ diff --git a/lua/origami/features/foldtext.lua b/lua/origami/features/foldtext.l
 index 04c87cd..189aeda 100644
 --- a/lua/origami/features/foldtext.lua
 +++ b/lua/origami/features/foldtext.lua
-@@ -106,6 +106,58 @@ end
- 
+@@ -148,6 +148,58 @@
+ end
  --------------------------------------------------------------------------------
  
 +--- Whether the fold's last line leads with a closer rather than a body statement.
@@ -76,7 +76,7 @@ index 04c87cd..189aeda 100644
  ---@param win number
  ---@param buf number
  ---@param foldstart number
-@@ -141,6 +193,28 @@ local function renderFoldedSegments(win, buf, foldstart)
+@@ -192,6 +244,28 @@ local function renderFoldedSegments(win, buf, foldstart)
  		(config.foldtext.padding.character):rep(padding),
  		config.foldtext.padding.hlgroup,
  	})
