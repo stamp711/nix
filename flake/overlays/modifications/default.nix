@@ -52,13 +52,13 @@
       '';
     });
 
-    zellij-unwrapped = prev.zellij-unwrapped.overrideAttrs (old: {
-      patches = (old.patches or [ ]) ++ [
-        # Let `attach --config` re-bind keys.
-        ./zellij-attach-keybinds.patch
-      ];
-      patchFlags = prev.lib.unique ((old.patchFlags or [ "-p1" ]) ++ [ "--fuzz=0" ]);
-    });
+    # zellij-unwrapped = prev.zellij-unwrapped.overrideAttrs (old: {
+    #   patches = (old.patches or [ ]) ++ [
+    #     # Let `attach --config` re-bind keys.
+    #     ./zellij-attach-keybinds.patch
+    #   ];
+    #   patchFlags = prev.lib.unique ((old.patchFlags or [ "-p1" ]) ++ [ "--fuzz=0" ]);
+    # });
 
     vimPlugins = prev.vimPlugins.extend (
       _: super: {

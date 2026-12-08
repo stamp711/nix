@@ -20,13 +20,13 @@
     # 2026-09-29
     # Forward pane cursor colors (OSC 12/112) so Neovim can use its themed cursor.
     # TODO: remove once nixpkgs includes https://github.com/zellij-org/zellij/pull/5457.
-    zellij-unwrapped = prev.zellij-unwrapped.overrideAttrs (old: {
-      patches = (old.patches or [ ]) ++ [
-        # Rebased for 0.46.0's terminal teardown and live-view cursor handling.
-        ./zellij-cursor-color.patch
-      ];
-      patchFlags = (old.patchFlags or [ "-p1" ]) ++ [ "--fuzz=0" ];
-    });
+    # zellij-unwrapped = prev.zellij-unwrapped.overrideAttrs (old: {
+    #   patches = (old.patches or [ ]) ++ [
+    #     # Rebased for 0.46.0's terminal teardown and live-view cursor handling.
+    #     ./zellij-cursor-color.patch
+    #   ];
+    #   patchFlags = (old.patchFlags or [ "-p1" ]) ++ [ "--fuzz=0" ];
+    # });
 
   };
 }
