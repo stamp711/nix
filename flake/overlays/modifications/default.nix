@@ -14,16 +14,6 @@
       ;
     pi-coding-agent = inputs.llm-agents.packages.${prev.stdenv.hostPlatform.system}.pi;
 
-    dsh = inputs.llm-agents.packages.${prev.stdenv.hostPlatform.system}.dsh.overrideAttrs (old: {
-      postInstall = (old.postInstall or "") + ''
-        # Keep Host/Origin checks; skip browser token authentication.
-        substituteInPlace \
-          $out/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-client-connection/lib/index.js \
-          --replace-fail 'return this.authenticate(request, secure)?.version === COOKIE_PAYLOAD_VERSION;' \
-          'return true;'
-      '';
-    });
-
     # Default clang-format to --fallback-style=none so it no-ops when no
     # .clang-format is present (instead of silently reformatting to LLVM).
     clang-tools = prev.symlinkJoin {
