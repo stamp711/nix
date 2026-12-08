@@ -597,22 +597,6 @@
         "type": "github"
       }
     },
-    "homebrew-orca": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796454319,
-        "narHash": "sha256-5dDwcxTKQ5WV14qFDfuXTPAA0PQ+W7Zc09pomHYlv3g=",
-        "owner": "stablyai",
-        "repo": "homebrew-orca",
-        "rev": "690522e6a2d05ff0530dc5d5b004d667068f11c9",
-        "type": "github"
-      },
-      "original": {
-        "owner": "stablyai",
-        "repo": "homebrew-orca",
-        "type": "github"
-      }
-    },
     "impermanence": {
       "inputs": {
         "home-manager": [
@@ -1136,7 +1120,6 @@
         "flake-parts": "flake-parts",
         "gitoui": "gitoui",
         "home-manager": "home-manager",
-        "homebrew-orca": "homebrew-orca",
         "impermanence": "impermanence",
         "import-dir": "import-dir",
         "jj-starship": "jj-starship",

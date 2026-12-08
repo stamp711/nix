@@ -10,9 +10,7 @@
         enableZshIntegration = false;
         autoMigrate = true; # auto migrate existing Homebrew installation
         user = config.my.primaryUser;
-        taps = {
-          "stablyai/homebrew-orca" = inputs.homebrew-orca;
-        };
+        taps = { };
       };
       # https://github.com/zhaofengli/nix-homebrew/issues/77
       environment.systemPackages = [
