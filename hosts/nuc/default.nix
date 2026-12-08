@@ -30,6 +30,7 @@ in
       {
         my.primaryUser = username;
         networking.hostName = hostname;
+        microvm.host.enable = true;
         age.identityPaths = identityPaths;
         age.rekey.hostPubkey = hostPubkey;
         age.rekey.localStorageDir = self.lib.rekeyDir hostname;

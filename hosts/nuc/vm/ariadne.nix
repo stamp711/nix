@@ -1,5 +1,5 @@
 # ariadne: reverse-SSH tunnel anchor VM w/ passt networking.
-{ inputs, ... }: {
+{
   flake.nixosModules.nuc =
     {
       config,
@@ -38,8 +38,6 @@
       passtSocket = "/run/${passtRuntimeDir}/passt.sock";
     in
     {
-      imports = [ inputs.microvm.nixosModules.host ];
-
       my.persistence.directories = [ "${config.microvm.stateDir}/ariadne" ];
 
       systemd.services.passt-ariadne = {

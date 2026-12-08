@@ -75,7 +75,10 @@ in
       [
         inputs.disko.nixosModules.disko
         inputs.agenix.nixosModules.default
+        inputs.microvm.nixosModules.host
         {
+          microvm.host.enable = lib.mkDefault false; # it defaults to true
+
           nixpkgs.pkgs = self.lib.mkPkgs {
             inherit system;
             config = nixpkgsConfig;

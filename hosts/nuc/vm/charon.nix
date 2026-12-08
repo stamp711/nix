@@ -1,5 +1,5 @@
 # charon: domain-allowlisted forward proxy (tinyproxy) behind SSH, egress via Surge.
-{ inputs, self, ... }: {
+{ self, ... }: {
   flake.nixosModules.nuc =
     {
       config,
@@ -41,8 +41,6 @@
       );
     in
     {
-      imports = [ inputs.microvm.nixosModules.host ];
-
       my.persistence.directories = [ "${config.microvm.stateDir}/charon" ];
 
       systemd.services.passt-charon = {
