@@ -134,9 +134,8 @@
             # nixpkgs minimal, without the host profile.
             imports = [
               "${modulesPath}/profiles/minimal.nix"
-              self.nixosModules.ssh-bans
+              self.nixosModules.fail2ban
             ];
-            my.ssh-bans.enable = true;
             system.stateVersion = "26.05";
 
             microvm = {

@@ -1,4 +1,5 @@
 # ariadne: reverse-SSH tunnel anchor VM w/ passt networking.
+{ self, ... }:
 {
   flake.nixosModules.nuc =
     {
@@ -93,7 +94,10 @@
         { modulesPath, pkgs, ... }:
         {
           # nixpkgs' minimal profile (modulesPath = nixpkgs/nixos/modules).
-          imports = [ "${modulesPath}/profiles/minimal.nix" ];
+          imports = [
+            "${modulesPath}/profiles/minimal.nix"
+            self.nixosModules.fail2ban
+          ];
           system.stateVersion = "26.05";
 
           microvm = {
