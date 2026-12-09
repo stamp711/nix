@@ -10,6 +10,7 @@
         enableZshIntegration = false;
         autoMigrate = true; # auto migrate existing Homebrew installation
         user = config.my.primaryUser;
+        mutableTaps = false;
         taps = { };
       };
       # https://github.com/zhaofengli/nix-homebrew/issues/77
