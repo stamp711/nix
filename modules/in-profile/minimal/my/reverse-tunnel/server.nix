@@ -1,13 +1,15 @@
 { lib, self, ... }:
 {
   flake.nixosModules.my =
-    { config, utils, ... }:
+    {
+      config,
+      pkgs,
+      utils,
+      ...
+    }:
     let
       cfg = config.my.reverse-tunnel.server;
       vmName = "reverse-tunnel";
-      digest = builtins.hashString "sha256" "${config.networking.hostName}/${vmName}";
-      macAddress =
-        "02:" + lib.concatStringsSep ":" (lib.genList (i: builtins.substring (2 * i) 2 digest) 5);
     in
     {
       options.my.reverse-tunnel.server = {
@@ -16,7 +18,13 @@
         bridge = lib.mkOption {
           type = lib.types.strMatching "[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,14}";
           example = "br-services";
-          description = "Existing host bridge that carries the VM's service network.";
+          description = "Host bridge for published services.";
+        };
+
+        sshPort = lib.mkOption {
+          type = lib.types.ints.between 1 65535;
+          example = 58022;
+          description = "Host TCP port forwarded to the VM's SSH server.";
         };
 
         publishers = lib.mkOption {
@@ -41,9 +49,13 @@
 
       config = lib.mkIf cfg.enable (
         let
-          userName = "publisher";
-          tap = "vm-reverse";
-          inherit (cfg) publishers;
+          passtRuntimeDir = "passt/${vmName}";
+          passtSocket = "/run/${passtRuntimeDir}/passt.sock";
+          sshAddress = "10.0.2.15";
+
+          nftVmName = lib.replaceStrings [ "-" ] [ "_" ] vmName;
+          nftTable = "${nftVmName}_egress";
+          nftSet = "passt_${nftVmName}";
         in
         {
           microvm.host.enable = true;
@@ -56,14 +68,77 @@
             }
           ];
 
-          systemd.services."microvm-tap-interfaces@${vmName}" = {
-            overrideStrategy = "asDropin";
+          # Host SSH ingress.
+          systemd.services."passt-${vmName}" = {
+            description = "Publisher SSH for the ${vmName} VM";
+            requiredBy = [ "microvm@${vmName}.service" ];
+            before = [ "microvm@${vmName}.service" ];
+            requires = [ "nftables.service" ];
+            wants = [ "network-online.target" ];
+            after = [
+              "nftables.service"
+              "network-online.target"
+            ];
+            serviceConfig = {
+              User = "microvm";
+              RuntimeDirectory = passtRuntimeDir;
+              NFTSet = "cgroup:inet:${nftTable}:${nftSet}";
+              ExecStart = lib.concatStringsSep " " [
+                "${pkgs.passt}/bin/passt"
+                "--foreground"
+                "--quiet"
+                "--socket ${passtSocket}"
+                "--ipv4-only"
+                "--address ${sshAddress}/24"
+                "--gateway 10.0.2.2"
+                "--tcp-ports ${toString cfg.sshPort}:22"
+                "--no-map-gw"
+                "--no-dhcp-dns"
+                "--no-udp"
+                "--no-icmp"
+              ];
+              Restart = "on-failure";
+            };
+          };
+
+          # Host backstop: passt can reply to connections but cannot open new ones.
+          networking.nftables = {
+            enable = true;
+            checkRuleset = false; # The build sandbox lacks cgroup socket matching.
+            tables.${nftTable} = {
+              family = "inet";
+              content = ''
+                set ${nftSet} {
+                  type cgroupsv2
+                }
+                chain output {
+                  type filter hook output priority filter; policy accept;
+                  socket cgroupv2 level 2 @${nftSet} jump restrict_egress
+                }
+                chain restrict_egress {
+                  ct state established,related accept
+                  counter drop
+                }
+              '';
+            };
+          };
+
+          # Host bridge dependency for the service NIC.
+          systemd.services."microvm-tap-interfaces@${vmName}" = rec {
             requires = [ "${utils.escapeSystemdPath "/sys/subsystem/net/devices/${cfg.bridge}"}.device" ];
-            after = [ "${utils.escapeSystemdPath "/sys/subsystem/net/devices/${cfg.bridge}"}.device" ];
+            after = requires;
           };
 
           microvm.vms.${vmName}.config =
             { modulesPath, pkgs, ... }:
+            let
+              userName = "publisher";
+              tap = "vm-reverse";
+              digest = builtins.hashString "sha256" "${config.networking.hostName}/${vmName}";
+              macSuffix = lib.concatStringsSep ":" (lib.genList (i: builtins.substring (2 * i) 2 digest) 5);
+              sshMac = "06:${macSuffix}";
+              serviceMac = "02:${macSuffix}";
+            in
             {
               imports = [
                 "${modulesPath}/profiles/minimal.nix"
@@ -71,52 +146,65 @@
               ];
               system.stateVersion = "26.05";
 
-              microvm = {
-                interfaces = [
+              microvm.volumes = [
+                {
+                  image = "persist.img";
+                  mountPoint = "/persist";
+                  size = 32;
+                }
+              ];
+
+              # Publisher SSH (passt).
+              microvm.qemu.extraArgs = [
+                "-netdev"
+                "stream,id=ssh,addr.type=unix,addr.path=${passtSocket},reconnect-ms=1000"
+                "-device"
+                "virtio-net-device,netdev=ssh,mac=${sshMac}"
+              ];
+              systemd.network.networks."10-publisher-ssh" = rec {
+                matchConfig.MACAddress = sshMac;
+                networkConfig.DHCP = "ipv4";
+                dhcpV4Config.RouteTable = 100;
+                # Keep publisher SSH replies off the bridge's default route.
+                routingPolicyRules = [
                   {
-                    type = "tap";
-                    id = tap;
-                    mac = macAddress;
-                  }
-                ];
-                binScripts.tap-up = lib.mkAfter ''
-                  ${lib.getExe' pkgs.iproute2 "ip"} link set dev ${tap} master ${lib.escapeShellArg cfg.bridge}
-                '';
-                volumes = [
-                  {
-                    image = "persist.img";
-                    mountPoint = "/persist";
-                    size = 32;
+                    From = "${sshAddress}/32";
+                    Table = dhcpV4Config.RouteTable;
+                    Priority = 100;
                   }
                 ];
               };
 
-              networking = {
-                useNetworkd = true;
-                useDHCP = false;
-                enableIPv6 = false;
-                firewall.allowedTCPPorts = lib.concatMap (publisher: publisher.allowedPorts) publishers;
-                nftables.enable = true;
-                # A published service may answer, but the VM starts no other connections.
-                nftables.tables.egress = {
+              # Bridged TAP for published ports.
+              microvm.interfaces = [
+                {
+                  type = "tap";
+                  id = tap;
+                  mac = serviceMac;
+                }
+              ];
+              microvm.binScripts.tap-up = lib.mkAfter ''
+                ${lib.getExe' pkgs.iproute2 "ip"} link set dev ${tap} master ${lib.escapeShellArg cfg.bridge}
+              '';
+
+              networking.firewall.allowedTCPPorts = lib.concatMap (
+                publisher: publisher.allowedPorts
+              ) cfg.publishers;
+
+              # Guest egress: replies, loopback, and DHCPv4 only.
+              networking.nftables = {
+                enable = true;
+                tables.egress = {
                   family = "inet";
                   content = ''
                     chain output {
                       type filter hook output priority filter; policy drop;
                       oifname "lo" accept
                       ct state established,related accept
-                      udp sport 68 udp dport 67 accept
+                      udp sport 68 udp dport 67 accept # DHCPv4
                     }
                   '';
                 };
-              };
-              systemd.network.networks."10-service" = {
-                matchConfig.MACAddress = macAddress;
-                networkConfig = {
-                  DHCP = "ipv4";
-                  LinkLocalAddressing = "no";
-                };
-                dhcpV4Config.ClientIdentifier = "mac";
               };
 
               services.openssh = {
@@ -139,21 +227,19 @@
                   MaxSessions = 0; # Forwarding only; no shell, exec, or subsystem sessions.
                 };
               };
+
               users.users.${userName} = {
                 isSystemUser = true;
                 group = userName;
                 openssh.authorizedKeys.keys = map (
                   publisher:
-                  lib.concatStringsSep "," (
-                    [
-                      "restrict"
-                      "port-forwarding"
-                    ]
-                    ++ map (port: ''permitlisten="0.0.0.0:${toString port}"'') publisher.allowedPorts
-                  )
-                  + " "
-                  + publisher.publicKey
-                ) publishers;
+                  let
+                    permitListen = lib.concatMapStringsSep "," (
+                      port: ''permitlisten="0.0.0.0:${toString port}"''
+                    ) publisher.allowedPorts;
+                  in
+                  "restrict,port-forwarding,${permitListen} ${publisher.publicKey}"
+                ) cfg.publishers;
               };
               users.groups.${userName} = { };
 
@@ -162,7 +248,7 @@
               powerManagement.enable = false;
               nix.enable = false;
 
-              # Guest logs surface in journalctl -u microvm@reverse-tunnel.
+              # Forward guest logs to the host's MicroVM journal.
               services.journald.settings.Journal.ForwardToConsole = true;
 
               security.protectKernelImage = true; # no kexec

@@ -1,6 +1,5 @@
 {
   flake.nixosModules.nuc =
-    { pkgs, ... }:
     let
       nic = "enp4s0";
       vlan = 20;
@@ -12,6 +11,7 @@
       my.reverse-tunnel.server = {
         enable = true;
         inherit bridge;
+        sshPort = 58022; # NUC: 58022 -> VM:22
         publishers = [
           {
             publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGGfAr2tMhcrbtdxi2RjGCaXCTQGWB3dBlTEXN6/DUxE";
@@ -30,16 +30,6 @@
           vlanIface
           bridge
         ];
-      };
-
-      # NUC: 58022 -> VM:22
-      systemd.sockets.reverse-tunnel-ssh = {
-        wantedBy = [ "sockets.target" ];
-        listenStreams = [ "0.0.0.0:58022" ];
-      };
-      systemd.services.reverse-tunnel-ssh.serviceConfig = {
-        ExecStart = "${pkgs.systemd}/lib/systemd/systemd-socket-proxyd 10.0.20.155:22";
-        DynamicUser = true;
       };
 
     };
