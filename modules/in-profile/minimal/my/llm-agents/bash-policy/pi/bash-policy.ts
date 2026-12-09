@@ -1,8 +1,5 @@
 import { spawn } from "node:child_process";
-import {
-  type ExtensionAPI,
-  isToolCallEventType,
-} from "@earendil-works/pi-coding-agent";
+import { type ExtensionAPI, isToolCallEventType } from "@piPackage@";
 
 function checkCommand(
   command: string,
@@ -36,7 +33,11 @@ export default function (pi: ExtensionAPI) {
     const command = event.input.command;
     if (!command) return;
 
-    const res = await checkCommand(command, ctx.signal);
+    const signal =
+      "signal" in ctx && ctx.signal instanceof AbortSignal
+        ? ctx.signal
+        : undefined;
+    const res = await checkCommand(command, signal);
     if (!res || res.status !== 1 || !res.stdout) return;
 
     let parsed: unknown;
@@ -58,7 +59,7 @@ export default function (pi: ExtensionAPI) {
       const ok = await ctx.ui.confirm(
         "Bash policy",
         `${reason ?? ""}\n\n${command}`,
-        { signal: ctx.signal },
+        { signal },
       );
       if (!ok) return { block: true, reason };
     }

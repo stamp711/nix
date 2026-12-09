@@ -1,6 +1,5 @@
 { inputs, lib, ... }:
 {
-  # This consumer can be imported without enabling the proxy service.
   flake.homeModules.personal =
     { config, pkgs, ... }:
     let

@@ -1,5 +1,5 @@
 # Report agent sessions via OSC 7577 so terminals (Rex, Herdr, ...) can resume them after a restart.
-# Pi emits OSC 7577 natively (since 1.7.0) and needs no hook here.
+# Pi (>= 1.7.0) and omp emit OSC 7577 natively and need no hook here.
 # TODO: drop each agent entry once that CLI emits OSC 7577 natively.
 { lib, ... }:
 let

@@ -11,6 +11,7 @@
       codex
       herdr-app
       herdr-core
+      omp
       ;
     pi-coding-agent = inputs.llm-agents.packages.${prev.stdenv.hostPlatform.system}.pi;
 
