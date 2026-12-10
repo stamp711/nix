@@ -7,7 +7,7 @@ let
     {
       pkgs,
       name,
-      idField,
+      jqFilter ? ".session_id // empty",
       command,
       jsonOutput ? false,
     }:
@@ -19,7 +19,7 @@ let
       ];
       text = ''
         if [ -n "''${OSC7577_TOKEN:-}" ]; then
-          id=$(jq -r '.${idField} // empty' || true)
+          id=$(jq -r ${lib.escapeShellArg jqFilter} || true)
           if [ -n "$id" ]; then
             osc7577-report "''${OSC7577_OWNER_PID:-$PPID}" ${lib.escapeShellArgs command} "$id"
           fi
@@ -32,13 +32,15 @@ let
     { pkgs, ... }:
     {
       my.codex.managedHooks.osc7577-resume = {
-        events = [ "SessionStart" ];
+        events = [
+          "SessionStart"
+          "UserPromptSubmit"
+        ];
         timeout = 5;
         # Codex execs managed hooks directly, so $PPID is already Codex's PID.
         command = lib.getExe (mkResumeHook {
           inherit pkgs;
           name = "osc7577-resume-codex";
-          idField = "session_id";
           command = [
             "codex"
             "resume"
@@ -54,46 +56,52 @@ in
   flake.homeModules.cli-programs =
     { pkgs, ... }:
     {
-      # Claude and agy run hooks via `sh -c`, so capture their PID before entering the script.
-      programs.claude-code.settings.hooks.SessionStart = [
+      programs.claude-code.settings.hooks =
+        let
+          # Claude runs hooks via `sh -c`, so capture its PID before entering the script.
+          hook = {
+            type = "command";
+            command = ''OSC7577_OWNER_PID="''${PPID:-}" ${
+              lib.getExe (mkResumeHook {
+                inherit pkgs;
+                name = "osc7577-resume-claude";
+                command = [
+                  "claude"
+                  "--resume"
+                ];
+              })
+            }'';
+            timeout = 5;
+          };
+        in
         {
-          hooks = [
-            {
-              type = "command";
-              command = ''OSC7577_OWNER_PID="''${PPID:-}" ${
-                lib.getExe (mkResumeHook {
-                  inherit pkgs;
-                  name = "osc7577-resume-claude";
-                  idField = "session_id";
-                  command = [
-                    "claude"
-                    "--resume"
-                  ];
-                })
-              }'';
-              timeout = 5;
-            }
-          ];
-        }
-      ];
+          SessionStart = [ { hooks = [ hook ]; } ];
+          UserPromptSubmit = [ { hooks = [ hook ]; } ];
+        };
 
-      my.antigravity.hooks.osc7577-resume.SessionStart = [
+      my.antigravity.hooks.osc7577-resume =
+        let
+          # agy runs hooks via `sh -c`; skip subagents (non-empty parentConversationId) and mid-turn tool-loop invocations.
+          hook = {
+            type = "command";
+            command = ''OSC7577_OWNER_PID="''${PPID:-}" ${
+              lib.getExe (mkResumeHook {
+                inherit pkgs;
+                name = "osc7577-resume-agy";
+                jqFilter = ''select((.parentConversationId // "") == "" and (.invocationNum // 0) == 0) | .conversationId // empty'';
+                command = [
+                  "agy"
+                  "--resume"
+                ];
+                jsonOutput = true;
+              })
+            }'';
+            timeout = 5;
+          };
+        in
         {
-          type = "command";
-          command = ''OSC7577_OWNER_PID="''${PPID:-}" ${
-            lib.getExe (mkResumeHook {
-              inherit pkgs;
-              name = "osc7577-resume-agy";
-              idField = "conversationId";
-              command = [
-                "agy"
-                "--resume"
-              ];
-              jsonOutput = true;
-            })
-          }'';
-          timeout = 5;
-        }
-      ];
+          SessionStart = [ hook ];
+          PreInvocation = [ hook ];
+        };
     };
 }
