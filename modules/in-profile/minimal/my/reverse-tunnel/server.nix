@@ -38,12 +38,19 @@
                   description = "OpenSSH public key for this publisher.";
                 };
                 allowedPorts = lib.mkOption {
-                  type = lib.types.nonEmptyListOf (lib.types.ints.between 1024 65535);
-                  description = "Unprivileged TCP ports this key may publish on the VM.";
+                  type = lib.types.listOf (lib.types.ints.between 1024 65535);
+                  default = [ ];
+                  description = "Unprivileged TCP ports this key may publish on the VM. Empty allows Unix sockets only.";
                 };
               };
             }
           );
+        };
+
+        consumers = lib.mkOption {
+          type = lib.types.listOf lib.types.singleLineStr;
+          default = [ ];
+          description = "SSH public keys allowed to access the VM as `consumer` for local forwarding and consuming published Unix sockets.";
         };
       };
 
@@ -132,7 +139,6 @@
           microvm.vms.${vmName}.config =
             { modulesPath, pkgs, ... }:
             let
-              userName = "publisher";
               tap = "vm-reverse";
               digest = builtins.hashString "sha256" "${config.networking.hostName}/${vmName}";
               macSuffix = lib.concatStringsSep ":" (lib.genList (i: builtins.substring (2 * i) 2 digest) 5);
@@ -207,6 +213,9 @@
                 };
               };
 
+              # Shared via publisher group to consumer
+              systemd.tmpfiles.rules = [ "d /run/reverse-tunnel 0750 publisher publisher -" ];
+
               services.openssh = {
                 enable = true;
                 hostKeys = [
@@ -219,29 +228,51 @@
                   PasswordAuthentication = false;
                   KbdInteractiveAuthentication = false;
                   PermitRootLogin = "no";
-                  AllowUsers = [ userName ];
+                  AllowUsers = [
+                    "publisher"
+                    "consumer"
+                  ];
                   AllowTcpForwarding = "remote";
-                  AllowStreamLocalForwarding = false;
+                  AllowStreamLocalForwarding = "remote";
+                  StreamLocalBindUnlink = true;
+                  StreamLocalBindMask = "0117";
                   GatewayPorts = "clientspecified";
                   ClientAliveInterval = 30;
                   MaxSessions = 0; # Forwarding only; no shell, exec, or subsystem sessions.
                 };
+                extraConfig = ''
+                  Match User consumer
+                    AllowTcpForwarding local
+                    AllowStreamLocalForwarding local
+                    MaxSessions 10
+                '';
               };
 
-              users.users.${userName} = {
+              users.users.consumer = {
                 isSystemUser = true;
-                group = userName;
+                group = "publisher";
+                shell = pkgs.runtimeShell;
+                openssh.authorizedKeys.keys = cfg.consumers;
+              };
+
+              users.users.publisher = {
+                isSystemUser = true;
+                group = "publisher";
                 openssh.authorizedKeys.keys = map (
                   publisher:
                   let
-                    permitListen = lib.concatMapStringsSep "," (
-                      port: ''permitlisten="0.0.0.0:${toString port}"''
-                    ) publisher.allowedPorts;
+                    # OpenSSH gates StreamLocal on AllowTcpForwarding, so socket-only keys block TCP via a privileged port.
+                    permitListen = lib.concatMapStringsSep "," (listen: ''permitlisten="${listen}"'') (
+                      if publisher.allowedPorts == [ ] then
+                        [ "127.0.0.1:1" ]
+                      else
+                        map (port: "0.0.0.0:${toString port}") publisher.allowedPorts
+                    );
                   in
                   "restrict,port-forwarding,${permitListen} ${publisher.publicKey}"
                 ) cfg.publishers;
               };
-              users.groups.${userName} = { };
+              users.groups.publisher = { };
 
               services.timesyncd.enable = false;
               console.enable = false;

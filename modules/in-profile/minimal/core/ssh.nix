@@ -6,13 +6,12 @@
         # SSH server
         services.openssh = {
           enable = true;
+          enableRecommendedAlgorithms = true;
           settings = {
             PasswordAuthentication = false;
             PermitRootLogin = "no";
             # MAC fallback for Rex on iOS.
-            Macs = lib.mkIf config.services.openssh.enableRecommendedAlgorithms (
-              lib.mkOptionDefault (lib.mkAfter [ "hmac-sha2-256" ])
-            );
+            Macs = lib.mkOptionDefault (lib.mkAfter [ "hmac-sha2-256" ]);
           };
           # An ephemeral root wipes /etc every boot.
           hostKeys =
