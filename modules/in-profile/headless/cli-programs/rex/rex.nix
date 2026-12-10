@@ -10,11 +10,13 @@ let
   '';
 in
 {
-  # Expose xterm-rex in /run/current-system/sw/share/terminfo so sudo/su find it.
   flake.nixosModules.cli-programs =
     { pkgs, ... }:
     {
+      # Expose xterm-rex in /run/current-system/sw/share/terminfo so sudo/su find it.
       environment.systemPackages = [ inputs.rex.packages.${pkgs.stdenv.hostPlatform.system}.rex ];
+      # Systemd owns rex.service; prevent remote SSH reconnects from spawning a throwaway server during shutdown or restarts.
+      environment.sessionVariables.REX_AUTOSTART = "0";
     };
 
   flake.homeModules.cli-programs =
