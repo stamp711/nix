@@ -41,8 +41,10 @@ in
       programs.rex.config = /* lua */ ''
         -- TODO: drop once Rex ships a built-in agy resume rule.
         -- Built-in resume rules already cover claude and codex; add agy here.
+        -- detect = true preserves idle auto-resumed sessions; OSC 7577 replaces it on report.
         rex.set("resume.trust.agy", {
           command = { "agy", "--resume", rex.match.uuid() },
+          detect = true,
         })
 
         rex.set("resume.trust.nvim", {
