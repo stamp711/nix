@@ -175,6 +175,10 @@
       plugins.todo-comments = {
         enable = true;
         settings = {
+          keywords.AI = {
+            icon = "󰚩 ";
+            color = "default";
+          };
           # A vim very-magic regex, to catch the `TODO(name):` form upstream misses
           # (folke#326, folke#370).
           # todo-comments highlights group 1 and takes its colour from the keyword in group 2.
