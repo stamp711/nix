@@ -40,11 +40,16 @@ in
 
       programs.rex.config = /* lua */ ''
         -- TODO: drop once Rex ships a built-in agy resume rule.
-        -- Built-in resume rules already cover claude and codex; add agy here.
+        -- Built-in resume rules already cover claude, codex, and pi; add agy and omp here.
         -- detect = true preserves idle auto-resumed sessions; OSC 7577 replaces it on report.
         rex.set("resume.trust.agy", {
           command = { "agy", "--resume", rex.match.uuid() },
           detect = true,
+        })
+
+        -- TODO: drop once Rex ships a built-in omp resume rule.
+        rex.set("resume.trust.omp", {
+          command = { "omp", "--restore", rex.match.under("${config.home.homeDirectory}/${config.my.omp.configDir}/sessions") },
         })
 
         rex.set("resume.trust.nvim", {
