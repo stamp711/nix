@@ -81,11 +81,7 @@
             requiredBy = [ "microvm@${vmName}.service" ];
             before = [ "microvm@${vmName}.service" ];
             requires = [ "nftables.service" ];
-            wants = [ "network-online.target" ];
-            after = [
-              "nftables.service"
-              "network-online.target"
-            ];
+            after = [ "nftables.service" ];
             serviceConfig = {
               User = "microvm";
               RuntimeDirectory = passtRuntimeDir;
@@ -96,6 +92,7 @@
                 "--quiet"
                 "--socket ${passtSocket}"
                 "--ipv4-only"
+                "--interface lo"
                 "--address ${sshAddress}/24"
                 "--gateway 10.0.2.2"
                 "--tcp-ports ${toString cfg.sshPort}:22"
