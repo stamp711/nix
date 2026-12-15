@@ -7,9 +7,6 @@
       sshForwardedSocket = "${config.home.homeDirectory}/.ssh/ssh-agent-switcher.sock";
 
       switcherStartupScript =
-        let
-          switcherPackage = pkgs.ssh-agent-switcher.overrideAttrs { doCheck = false; };
-        in
         # - Remove stale sockets after crashes.
         # - Share permissions and cleanup across systemd and launchd.
         pkgs.writeShellScript "ssh-agent-switcher" ''
@@ -17,7 +14,7 @@
           umask 077
           ${pkgs.coreutils}/bin/mkdir -p ${lib.escapeShellArg (builtins.dirOf sshForwardedSocket)}
           ${pkgs.coreutils}/bin/rm -f ${lib.escapeShellArg sshForwardedSocket}
-          exec ${lib.getExe switcherPackage} --socket-path ${lib.escapeShellArg sshForwardedSocket}
+          exec ${lib.getExe pkgs.ssh-agent-switcher} --socket-path ${lib.escapeShellArg sshForwardedSocket}
         '';
     in
     {

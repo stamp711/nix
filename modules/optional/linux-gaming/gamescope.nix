@@ -5,9 +5,7 @@
       programs.gamescope = {
         enable = true;
         enableWsi = true;
-        # bwrap: setuid use of bubblewrap is not supported in this build
-        # https://github.com/NixOS/nixpkgs/issues/523200
-        capSysNice = false;
+        capSysNice = true;
       };
 
       # mangoapp for `gamescope --mangoapp`; gamescope runs on host so

@@ -1,5 +1,5 @@
 # Report agent sessions via OSC 7577 so terminals (Rex, Herdr, ...) can resume them after a restart.
-# Pi (>= 1.7.0) and omp emit OSC 7577 natively and need no hook here.
+# Codex (>= 0.177.3), Pi (>= 1.7.0), and omp emit OSC 7577 natively and need no hook here.
 # TODO: drop each agent entry once that CLI emits OSC 7577 natively.
 { lib, ... }:
 let
@@ -27,32 +27,8 @@ let
         ${lib.optionalString jsonOutput "printf '{}\\n'"}
       '';
     };
-
-  codexHookModule =
-    { pkgs, ... }:
-    {
-      my.codex.managedHooks.osc7577-resume = {
-        events = [
-          "SessionStart"
-          "UserPromptSubmit"
-        ];
-        timeout = 5;
-        # Codex execs managed hooks directly, so $PPID is already Codex's PID.
-        command = lib.getExe (mkResumeHook {
-          inherit pkgs;
-          name = "osc7577-resume-codex";
-          command = [
-            "codex"
-            "resume"
-          ];
-        });
-      };
-    };
 in
 {
-  flake.nixosModules.cli-programs = codexHookModule;
-  flake.darwinModules.cli-programs = codexHookModule;
-
   flake.homeModules.cli-programs =
     { pkgs, ... }:
     {
