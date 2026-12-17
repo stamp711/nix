@@ -64,7 +64,7 @@
           )
         ];
 
-        mutableUserSettings = false;
+        mutableUserSettings = true;
         userSettings = {
           # Essentials
           telemetry.diagnostics = false;
