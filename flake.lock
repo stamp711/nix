@@ -739,26 +739,6 @@
         "type": "github"
       }
     },
-    "nix-apple-container": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1795463830,
-        "narHash": "sha256-nkjfCEriGUherOrzseILQ3BqUmDNIn6j6Gna8zLmSn4=",
-        "owner": "halfwhey",
-        "repo": "nix-apple-container",
-        "rev": "0724b5d33ce570704d5435e080b71957827be1f4",
-        "type": "github"
-      },
-      "original": {
-        "owner": "halfwhey",
-        "repo": "nix-apple-container",
-        "type": "github"
-      }
-    },
     "nix-darwin": {
       "inputs": {
         "nixpkgs": [
@@ -1127,7 +1107,6 @@
         "microvm": "microvm",
         "monaco": "monaco",
         "nix-alien": "nix-alien",
-        "nix-apple-container": "nix-apple-container",
         "nix-darwin": "nix-darwin",
         "nix-homebrew": "nix-homebrew",
         "nix-index-database": "nix-index-database",

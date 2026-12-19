@@ -21,8 +21,6 @@ in
         age.rekey.hostPubkey = hostPubkey;
         age.rekey.localStorageDir = self.lib.rekeyDir hostname;
 
-        services.containerization.enable = true;
-
         # Those are not in the minimal profile.
         my.maintenance.autoClean = true;
         my.maintenance.autoUpdate = true;

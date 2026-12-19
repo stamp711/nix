@@ -95,7 +95,6 @@ in
       }:
       [
         inputs.nix-homebrew.darwinModules.nix-homebrew
-        inputs.nix-apple-container.darwinModules.default
         inputs.agenix.darwinModules.default
         {
           nixpkgs.pkgs = self.lib.mkPkgs {
