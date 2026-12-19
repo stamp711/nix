@@ -1,12 +1,10 @@
-# Where oixcloud comes from: a macOS build off the releases, a Linux build that exists
-# only inside their OCI image.
 { lib, ... }:
 let
-  version = "v0.0.89";
+  version = "v0.1.4";
   # The value in the release's own SHA256SUMS.
-  sha256 = "d169fd677a726cfb40f2f9178d1c15df0c0a87e41cb1fa6d919e95b4f8496747";
+  sha256 = "2fee521afbf31b4b44d46ceec758e3505294be71bb0d192dc30de0cda3cdc64f";
   # The Linux build, for hosts that run it as a container.
-  imageDigest = "sha256:8aa2241390dce9f6a5e31de4723b6a04e3425f9d5542200562d53fabcf0b816b";
+  imageDigest = "sha256:f528b67acd6a147025dcd7d6cf257d2fcdd19dd26f1a80ad46cbb9bb532d5d30";
 in
 {
   flake.lib.oixcloudImage = "ghcr.io/pickrui/oixcloud-external-proxy-program@${imageDigest}";
