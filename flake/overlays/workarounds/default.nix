@@ -16,6 +16,17 @@
         };
       });
 
+    # 2026-12-20
+    # ALVR's ffmpeg 6.0 fails to compile against svt-av1 4.1.0.
+    # TODO: remove once nixpkgs includes https://github.com/NixOS/nixpkgs/pull/604148.
+    alvr =
+      assert builtins.elem "--enable-libsvtav1" prev.alvr.passthru.ffmpeg-alvr.configureFlags;
+      prev.alvr.override {
+        ffmpeg-alvr = prev.alvr.passthru.ffmpeg-alvr.override {
+          ffmpeg_6 = prev.ffmpeg_6.override { withSvtav1 = false; };
+        };
+      };
+
     # 2026-09-24
     # nixpkgs installs Nsight Compute's host/, target/ and sections/ dirs under bin/,
     # so bin/host shadows host(1) in every buildEnv. Expose the launchers only.
