@@ -13,6 +13,8 @@
         # Avoid NCCL RDMA memory-registration failures with Kexec HandOver on Linux 7.0.
         # https://forums.developer.nvidia.com/t/dgx-spark-update-advisory/383254/6
         "kho=off"
+        # Reserve two idle blk-mq poll queues (and unallocated MSI-X vectors) on nvme0.
+        "nvme.poll_queues=2"
       ];
       boot.kernelModules = [
         "mlx5_ib"
