@@ -21,6 +21,15 @@
         "ib_uverbs"
       ];
 
+      security.pam.loginLimits = [
+        {
+          domain = "*";
+          type = "-";
+          item = "memlock";
+          value = "unlimited";
+        }
+      ];
+
       services.xserver.videoDrivers = [ "nvidia" ];
       hardware.graphics.enable = true; # /run/opengl-driver/lib/libcuda.so.1
       hardware.nvidia =
