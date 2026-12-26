@@ -57,6 +57,11 @@ in
         "@wheel"
       ];
     };
+    # Cap both RAM and swap so cgroup OOM kills runaway builds.
+    systemd.services.nix-daemon.serviceConfig = {
+      MemoryMax = "80%";
+      MemorySwapMax = "50%";
+    };
   };
 
   flake.systemModules.core = { pkgs, ... }: {
