@@ -6,7 +6,7 @@
 }:
 let
   # Ours, bound out here: inside the module `self` is whichever flake imports it.
-  inherit (self.lib) mergeDisjoint mkAgePackage;
+  inherit (self.lib) mergeDisjoint mkAgePackage mkPkgs;
 
   agenix-rekey =
     { config, self, ... }:
@@ -106,7 +106,12 @@ let
       config = {
         flake.agenix-rekey = inputs.agenix-rekey.configure {
           userFlake = self;
-          agePackage = mkAgePackage;
+          # agenix-rekey imports plain nixpkgs, missing our age compatibility overlay.
+          agePackage =
+            pkgs:
+            mkAgePackage (mkPkgs {
+              inherit (pkgs.stdenv.hostPlatform) system;
+            });
           nixosConfigurations = mergeDisjoint [
             rekeyNixos
             rekeyContainers
