@@ -10,14 +10,14 @@ disable-model-invocation: true
 
 When invoked on a technical topic, question, or existing draft, run the five-step multi-agent loop below:
 
-1. **Announce both live files first:** Pick or confirm paths for the **prose draft** and the **live point tree** (creating a scratch directory for intermediate review sheets and helper scripts), and report both live paths immediately so the human can watch updates and send feedback at any time.
+1. **Announce both live files first:** Pick or confirm paths for the **prose draft** and the **live point tree** (creating a scratch directory for intermediate review sheets and helper scripts), report both live paths immediately so the human can watch updates and send feedback at any time, and on Markdown prose drafts record or append `<cli>:<session-id>` (with no space after `:`) under `agent_sessions` in top YAML frontmatter whenever the session ID is verifiable from prompt or environment metadata.
 2. **Confirm open parameters briefly:** Use the user's stated minimum time target and target detail depth; if unspecified, state a sensible default minimum time target (or ask when ambiguous) and let human feedback steer overall depth.
 3. **Use real multi-agent separation and staged zoom:** Run blank-session and repo-aware passes in separate subagents or external agent sessions, passing full workflow rules without condensing them into lossy summary checklists and re-reading `SKILL.md` after context compaction. Include Step 1's recall-and-pitch-filter pair, combine distinct-vantage top-down anchor-first variations (reading code and specifications directly in fresh chats) with de-ordered bottom-up re-clustering across tree-only outline rounds on hard restructures, run parallel section-scoped `Step 3 -> Step 4 -> Step 3` passes plus a full-draft merge check before clean stop on long drafts, and maintain deterministic scratch helper scripts for heading-stripping, headings-only views, multi-level zoom, and the four sheet bookkeeping checks.
 4. **Clarity, concrete anchors, and honest tone without bloat:** Keep nodes, headings, and sentences to one clear idea, ground complex or deep sections in a small concrete anchor tested by bounded-sketch spillover and opening-anchor attachment, challenge obviousness phrases as skepticism triggers, state only earned causality and exact factual boundaries, apply the shorter-tie rule on equal coverage and depth, and reserve length for load-bearing structure and concrete proofs on tricky logic.
 
 ---
 
-Assumed: coding agents (AI software assistants), Markdown, regular expressions (regex), and SHA-256 hashes.
+Assumed: coding agents (AI software assistants), Markdown, YAML, regular expressions (regex), and SHA-256 hashes.
 
 One-pass explanations from a coding agent's session memory break down on subtle logic and hide flaws that stall cold readers (fresh readers with no shared session context). For explanations of complex code, bugs, algorithms, or designs where misunderstanding is costly, a five-step multi-agent loop verifies and rebuilds drafts outside writer session memory.
 
@@ -116,7 +116,7 @@ Paired live files updated in place every round and five ordered steps fix struct
 
 ### Paired live files
 
-Updating both live files in place exposes progress to the human and separates structural audits from readable prose. At startup, the loop announces both paths (the prose draft and the live point tree). Before the first audit, it seeds both from an existing draft by extracting its initial point tree, or builds both from verified code facts.
+Updating both live files in place exposes progress to the human and separates structural audits from readable prose. At startup, the loop announces both paths (the prose draft and the live point tree). Before the first audit, it seeds both from an existing draft by extracting its initial point tree, or builds both from verified code facts. On Markdown prose drafts, startup records or appends `<cli>:<session-id>` (with no space after `:`, such as `agy:<id>`) under an `agent_sessions` list in top `---` YAML frontmatter so readers can trace or resume prior sessions. Agents log that entry only when the session ID is verifiable from prompt or environment metadata, omitting it whenever unknown.
 
 The live point tree holds a compact, mind-map-style outline of short points, concepts, or steps (about 6 to 15 words each) with body prose removed. That outline supports quick flow checks, cheap outline comparisons, and prose-to-tree audits. The prose draft uses short, calm single-concept headings and conveys the tree's logic without matching it word for word. Audit passes still inspect its individual paragraphs and sentences.
 
@@ -228,7 +228,7 @@ Three review passes split review across prose, outline, and code scales by pairi
 
 The three passes run in order from heading-free prose to tree structure to real code:
 
-**Pass 1 (blind bottom-up -> Sheet 1):** A blank-session agent audits individual paragraphs and sentences cold before rebuilding each block's one-line point, a step called **reverse outlining**. To keep that pass blind, helper scripts withhold the live point tree, strip titles and Markdown headings while keeping any Assumed line, and stamp the heading-free text with the prose draft's SHA-256 hash.
+**Pass 1 (blind bottom-up -> Sheet 1):** A blank-session agent audits individual paragraphs and sentences cold before rebuilding each block's one-line point, a step called **reverse outlining**. To keep that pass blind, helper scripts withhold the live point tree, strip YAML frontmatter, titles, and Markdown headings while keeping any Assumed line, and stamp the heading-free text with the prose draft's SHA-256 hash.
 
 Pass 1 reads literally without guessing writer intent. It flags vague sentences, stacked caveats, stray filler, parenthetical-stuffed paragraphs, hype or unearned causal rhetoric, overpacked blocks, and blocks lacking one concrete point. It also treats obviousness and confidence phrases as skepticism triggers, testing whether each claim follows from prior text alone and flagging unproven leaps or presenter filler. It then groups valid points upward on Sheet 1 while logging prerequisites, comprehension gaps, and each term's brief plain definition alongside its first-use and explanation block numbers.
 
