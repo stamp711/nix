@@ -3,7 +3,8 @@ name: pyramid
 description: >
   Multi-agent Pyramid verification and rebuilding loop for complex technical explanations and articles, pairing a live prose draft with a compact live point tree. Manual invocation only: load only when the user explicitly asks for `pyramid` or `/pyramid`.
 disable-model-invocation: true
-# Design conversation (agy): e6692bff-a6b0-4c93-9731-2b745ada1c07
+agent_sessions:
+  - agy:e6692bff-a6b0-4c93-9731-2b745ada1c07
 ---
 
 # Pyramid: Problems and Methods for Explaining Complex Technical Work
