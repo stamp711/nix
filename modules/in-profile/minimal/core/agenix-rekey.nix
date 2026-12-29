@@ -20,5 +20,8 @@
         Service.TimeoutStartSec = "30s";
         Install.WantedBy = lib.mkForce [ "basic.target" ];
       };
+
+      # Upstream also sets `Crashed = false`, which restarts the agent after every clean exit.
+      launchd.agents.activate-agenix.config.KeepAlive = lib.mkForce { SuccessfulExit = false; };
     };
 }
