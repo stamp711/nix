@@ -1,8 +1,8 @@
 { lib, ... }:
 let
-  version = "v0.1.4";
+  version = "v0.1.11";
   # The value in the release's own SHA256SUMS.
-  sha256 = "2fee521afbf31b4b44d46ceec758e3505294be71bb0d192dc30de0cda3cdc64f";
+  sha256 = "483710c71acfd077007e5c2fcf58b4b430716aff04dcba442761ddd08e2048ad";
   # The Linux build, for hosts that run it as a container.
   imageDigest = "sha256:f528b67acd6a147025dcd7d6cf257d2fcdd19dd26f1a80ad46cbb9bb532d5d30";
 in
