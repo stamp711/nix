@@ -2,13 +2,21 @@
 {
   perSystem =
     { lib, pkgs, ... }:
+    let
+      src = inputs.session-migrate;
+      date = lib.concatStringsSep "-" [
+        (builtins.substring 0 4 src.lastModifiedDate)
+        (builtins.substring 4 2 src.lastModifiedDate)
+        (builtins.substring 6 2 src.lastModifiedDate)
+      ];
+    in
     {
       packages.smigrate = pkgs.python3Packages.buildPythonApplication {
         pname = "session-migrate";
-        version = "${(lib.importTOML "${inputs.session-migrate}/pyproject.toml").project.version}-${inputs.session-migrate.shortRev}";
+        version = "${(lib.importTOML "${src}/pyproject.toml").project.version}-unstable-${date}";
         pyproject = true;
 
-        src = inputs.session-migrate;
+        inherit src;
 
         build-system = [ pkgs.python3Packages.hatchling ];
 
