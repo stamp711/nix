@@ -8,7 +8,6 @@
 
       extraPlugins = [
         pkgs.vimPlugins.auto-dark-mode-nvim
-        pkgs.vimPlugins.night-owl-nvim
       ];
 
       colorschemes.kanagawa = {
@@ -26,25 +25,6 @@
         colorscheme = "phd";
         luaConfig.content = lib.mkForce "";
       };
-
-      # customized night-owl; the different name avoids runtime-path collision.
-      extraFiles."colors/night-owl-custom.lua".text = ''
-        require("night-owl").setup({ italics = false })
-        dofile("${pkgs.vimPlugins.night-owl-nvim}/colors/night-owl.lua")
-        vim.g.colors_name = "night-owl-custom"
-
-        -- Muted diff backgrounds; preserve syntax foregrounds.
-        local c = require("night-owl.palette")
-        local blend = require("snacks.util").blend
-        for group, bg in pairs({
-          DiffAdd = blend(c.sign_add, c.bg, 0.08),
-          DiffDelete = blend(c.sign_delete, c.bg, 0.08),
-          DiffChange = blend(c.sign_change, c.bg, 0.08),
-          DiffText = blend(c.sign_change, c.bg, 0.15),
-        }) do
-          vim.api.nvim_set_hl(0, group, { bg = bg })
-        end
-      '';
 
       # light
       colorschemes.modus = {
