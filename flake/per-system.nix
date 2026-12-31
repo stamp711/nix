@@ -51,20 +51,11 @@
                   self.nixosConfigurations or { }
                 )
               );
-
-          systemChecks =
-            lib.mapAttrs' (name: cfg: lib.nameValuePair "system-${name}" cfg.config.build.toplevel)
-              (
-                lib.filterAttrs (_: cfg: cfg.config.nixpkgs.pkgs.stdenv.hostPlatform.system == system) (
-                  self.systemConfigs or { }
-                )
-              );
         in
         self.lib.mergeDisjoint [
           homeChecks
           darwinChecks
           nixosChecks
-          systemChecks
           {
             statix = pkgs.runCommand "statix" { } ''
               ${pkgs.statix}/bin/statix check ${self} -c ${self}/statix.toml

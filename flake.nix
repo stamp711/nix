@@ -174,12 +174,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
-    system-manager = {
-      url = "github:numtide/system-manager";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.userborn.inputs.systems.follows = "systems";
-      inputs.userborn.inputs.flake-parts.follows = "flake-parts";
-    };
     zsh-bench = {
       url = "github:romkatv/zsh-bench";
       flake = false;

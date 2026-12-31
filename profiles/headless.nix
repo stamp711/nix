@@ -39,10 +39,4 @@
     my.maintenance.autoUpdate = lib.mkDefault true;
     my.maintenance.autoClean = lib.mkDefault true;
   };
-
-  flake.profiles.systemManager.headless = {
-    imports = [
-      self.profiles.systemManager.minimal
-    ];
-  };
 }

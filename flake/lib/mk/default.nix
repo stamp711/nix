@@ -168,23 +168,5 @@ in
         };
       };
 
-    # Create a system-manager configuration (for non-NixOS Linux).
-    mkSystem =
-      {
-        system,
-        modules ? [ ],
-      }:
-      inputs.system-manager.lib.makeSystemConfig {
-        # It instantiates nixpkgs itself; nixpkgs.pkgs is read-only, so mkPkgs cannot be used.
-        overlays = self.lib.allOverlays;
-        modules = [
-          {
-            nixpkgs.hostPlatform = system;
-            nixpkgs.config.allowUnfree = true;
-          }
-        ]
-        ++ modules;
-      };
-
   };
 }

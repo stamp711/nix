@@ -1,7 +1,7 @@
 # Nix Configuration
 
 Personal NixOS and nix-darwin configurations, with reusable modules and profiles
-for downstream Home Manager and system-manager configurations.
+for downstream Home Manager configurations.
 
 ## Structure
 
@@ -15,7 +15,7 @@ for downstream Home Manager and system-manager configurations.
 │   ├── modules/           # flake option defs
 │   ├── overlays/
 │   └── per-system.nix     # apps, formatter, devShell
-├── modules/               # nixos & darwin & HM & system-manager
+├── modules/               # nixos & darwin & HM
 │   ├── in-profile/        # pulled in by the matching profile
 │   └── optional/          # opt-in modules
 ├── profiles/              # minimal < headless < desktop, plus work
@@ -52,6 +52,6 @@ installed yet, use `nix run nixpkgs#nh -- os switch .` on NixOS or
 `nix run nixpkgs#nh -- darwin switch .` on macOS with an existing nix-darwin setup.
 
 This repository exports no standalone `homeConfigurations`. Downstream flakes
-can use `lib.mkHome`, `lib.mkSystem`, and the exported modules and profiles.
+can use `lib.mkHome` and the exported modules and profiles.
 `profiles.homeManager.work` groups the work Codex configuration, GitHub rate-limit
 token, and WakaTime configuration for downstream imports.
