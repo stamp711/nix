@@ -54,8 +54,8 @@
     {
       home.packages = [ pkgs.connect ];
 
-      # Route ssh via the local proxy when $HTTP_PROXY is set.
-      programs.ssh.settings.${''Match host * exec "test x''${HTTP_PROXY:+set} = xset"''}.proxyCommand =
+      # Route ssh via the local proxy when $HTTP_PROXY is set, except systemd-ssh-proxy targets.
+      programs.ssh.settings.${''Match host *,!vsock/*,!unix/*,!machine/* exec "test x''${HTTP_PROXY:+set} = xset"''}.proxyCommand =
         "${pkgs.connect}/bin/connect -h %h %p";
     };
 }

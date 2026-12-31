@@ -1,0 +1,497 @@
+diff -uNr a/component/outbound/dialer/dialer.go b/component/outbound/dialer/dialer.go
+--- a/component/outbound/dialer/dialer.go	2026-12-31 17:40:05.120574995 +0800
++++ b/component/outbound/dialer/dialer.go	2026-12-31 17:40:05.167574411 +0800
+@@ -216,6 +216,7 @@
+ 	// across reload generations so a replacement control plane never reuses
+ 	// transports bound to the previous generation's dialer lifecycle.
+ 	TransportCacheNamespace string
++	GroupLookup             GroupLookup
+ 
+ 	metadataMu sync.Mutex
+ }
+diff -uNr a/component/outbound/dialer/group_chain.go b/component/outbound/dialer/group_chain.go
+--- a/component/outbound/dialer/group_chain.go	1970-01-01 08:00:00.000000000 +0800
++++ b/component/outbound/dialer/group_chain.go	2026-12-31 17:40:05.164574448 +0800
+@@ -0,0 +1,85 @@
++package dialer
++
++import (
++	"context"
++	"fmt"
++	"net/url"
++	"strings"
++
++	D "github.com/daeuniverse/outbound/dialer"
++	"github.com/daeuniverse/outbound/netproxy"
++)
++
++type GroupLookup struct {
++	OnParse func(name string)
++	Lookup  func(name string) (netproxy.Dialer, error)
++}
++
++func init() {
++	D.FromLinkRegister("group", newGroupLinkDialer)
++}
++
++type groupLinkDialer struct {
++	name      string
++	namespace string
++	lookup    func(name string) (netproxy.Dialer, error)
++}
++
++type groupChainDepthKey struct{}
++
++func newGroupLinkDialer(_ *D.ExtraOption, nextDialer netproxy.Dialer, link string) (netproxy.Dialer, *D.Property, error) {
++	scoped, ok := nextDialer.(*transportCacheScopedDialer)
++	if !ok {
++		return nil, nil, fmt.Errorf("group:// must be the rightmost (underlying) hop: use '<proxy> -> group://<name>'")
++	}
++	u, err := url.Parse(link)
++	if err != nil {
++		return nil, nil, err
++	}
++	groupName := strings.TrimSpace(u.Host)
++	if groupName == "" {
++		groupName = strings.TrimSpace(strings.TrimPrefix(u.Path, "/"))
++	}
++	if groupName == "" {
++		return nil, nil, fmt.Errorf("group:// missing group name")
++	}
++	name := u.Fragment
++	if name == "" {
++		name = groupName
++	}
++	if scoped.groupLookup.OnParse != nil {
++		scoped.groupLookup.OnParse(groupName)
++	}
++	return &groupLinkDialer{
++		name:      groupName,
++		namespace: scoped.namespace,
++		lookup:    scoped.groupLookup.Lookup,
++	}, &D.Property{
++		Name:     name,
++		Address:  groupName,
++		Protocol: "group",
++		Link:     link,
++	}, nil
++}
++
++func (d *groupLinkDialer) TransportCacheNamespace() string {
++	return d.namespace
++}
++
++func (d *groupLinkDialer) DialContext(ctx context.Context, network, addr string) (netproxy.Conn, error) {
++	if ctx == nil {
++		ctx = context.Background()
++	}
++	depth, _ := ctx.Value(groupChainDepthKey{}).(int)
++	if depth >= 8 {
++		return nil, fmt.Errorf("group://%s: chain depth exceeded", d.name)
++	}
++	if d.lookup == nil {
++		return nil, fmt.Errorf("group://%s: group lookup not initialized", d.name)
++	}
++	g, err := d.lookup(d.name)
++	if err != nil {
++		return nil, err
++	}
++	return g.DialContext(context.WithValue(ctx, groupChainDepthKey{}, depth+1), network, addr)
++}
+diff -uNr a/component/outbound/dialer/register.go b/component/outbound/dialer/register.go
+--- a/component/outbound/dialer/register.go	2026-12-31 17:40:05.136574796 +0800
++++ b/component/outbound/dialer/register.go	2026-12-31 17:40:05.171574361 +0800
+@@ -38,7 +38,7 @@
+ 		baseDirectDialer = direct.SymmetricDirect
+ 	}
+ 	baseDialer := newDefaultNetworkDialer(baseDirectDialer, gOption.SoMarkFromDae, gOption.Mptcp)
+-	scopedBaseDialer := scopeTransportCacheDialer(baseDialer, gOption.TransportCacheNamespace)
++	scopedBaseDialer := scopeTransportCacheDialer(baseDialer, gOption.TransportCacheNamespace, gOption.GroupLookup)
+ 
+ 	// First, create the protocol dialer with direct dialer to get the property
+ 	d, _p, err := D.NewNetproxyDialerFromLink(scopedBaseDialer, &gOption.ExtraOption, normalizedLink)
+@@ -72,7 +72,7 @@
+ 			return nil, err
+ 		}
+ 		metadataRetirer, _ = baseDialer.(establishedFlowMetadataRetirer)
+-		scopedBaseDialer = scopeTransportCacheDialer(baseDialer, gOption.TransportCacheNamespace)
++		scopedBaseDialer = scopeTransportCacheDialer(baseDialer, gOption.TransportCacheNamespace, gOption.GroupLookup)
+ 		releaseDialer()
+ 		d, _p, err = D.NewNetproxyDialerFromLink(scopedBaseDialer, &gOption.ExtraOption, normalizedLink)
+ 		if err != nil {
+@@ -103,7 +103,7 @@
+ 			gOption.Log.WithField("proxy_address", p.Address).Debug("[DialerRegister] Creating sticky IP dialer wrapper for proxy domain")
+ 		}
+ 		stickyWrapper = stickyip.NewStickyIpDialer(baseDialer, p.Address, proxyCache)
+-		scopedStickyWrapper := scopeTransportCacheDialer(stickyWrapper, gOption.TransportCacheNamespace)
++		scopedStickyWrapper := scopeTransportCacheDialer(stickyWrapper, gOption.TransportCacheNamespace, gOption.GroupLookup)
+ 
+ 		// Re-create the protocol dialer with sticky wrapper as base.
+ 		releaseDialer()
+@@ -139,6 +139,9 @@
+ // needsStickyIpCaching checks if the given address needs sticky IP caching.
+ // Only domain addresses benefit from caching; IP addresses are already stable.
+ func needsStickyIpCaching(addr string) bool {
++	if i := strings.LastIndex(addr, "->"); i >= 0 {
++		addr = addr[i+2:]
++	}
+ 	host, _, err := stickyip.SplitHostPort(addr)
+ 	if err != nil {
+ 		return false
+@@ -152,6 +155,9 @@
+ }
+ 
+ func controlPlaneAddressHost(addr string) string {
++	if i := strings.LastIndex(addr, "->"); i >= 0 {
++		addr = addr[i+2:]
++	}
+ 	host, _, err := stickyip.SplitHostPort(addr)
+ 	if err != nil {
+ 		return ""
+diff -uNr a/component/outbound/dialer/transport_cache_scope.go b/component/outbound/dialer/transport_cache_scope.go
+--- a/component/outbound/dialer/transport_cache_scope.go	2026-12-31 17:40:05.128574896 +0800
++++ b/component/outbound/dialer/transport_cache_scope.go	2026-12-31 17:40:05.169574386 +0800
+@@ -18,7 +18,8 @@
+ 
+ type transportCacheScopedDialer struct {
+ 	netproxy.Dialer
+-	namespace string
++	namespace   string
++	groupLookup GroupLookup
+ }
+ 
+ type transportCacheNamespaceProvider interface {
+@@ -31,14 +32,14 @@
+ 	return fmt.Sprintf("dae-reload-%d", transportCacheNamespaceSeq.Add(1))
+ }
+ 
+-func scopeTransportCacheDialer(d netproxy.Dialer, namespace string) netproxy.Dialer {
+-	if d == nil || namespace == "" {
+-		return d
++func scopeTransportCacheDialer(d netproxy.Dialer, namespace string, groupLookup GroupLookup) netproxy.Dialer {
++	if d == nil {
++		return nil
+ 	}
+-	if scoped, ok := d.(transportCacheNamespaceProvider); ok && scoped.TransportCacheNamespace() == namespace {
++	if scoped, ok := d.(*transportCacheScopedDialer); ok && scoped.namespace == namespace {
+ 		return d
+ 	}
+-	return &transportCacheScopedDialer{Dialer: d, namespace: namespace}
++	return &transportCacheScopedDialer{Dialer: d, namespace: namespace, groupLookup: groupLookup}
+ }
+ 
+ func (d *transportCacheScopedDialer) DialContext(ctx context.Context, network, addr string) (netproxy.Conn, error) {
+diff -uNr a/component/outbound/dialer_group.go b/component/outbound/dialer_group.go
+--- a/component/outbound/dialer_group.go	2026-12-31 17:40:05.144574697 +0800
++++ b/component/outbound/dialer_group.go	2026-12-31 17:40:05.174574324 +0800
+@@ -6,9 +6,13 @@
+ package outbound
+ 
+ import (
++	"context"
+ 	"errors"
+ 	"fmt"
++	"math/rand/v2"
++	"net"
+ 	"net/netip"
++	"strings"
+ 	"sync"
+ 	"sync/atomic"
+ 	"time"
+@@ -1088,3 +1092,51 @@
+ 		return nil
+ 	}
+ }
++
++func (g *DialerGroup) DialContext(ctx context.Context, network, addr string) (netproxy.Conn, error) {
++	if len(g.Dialers) == 0 {
++		return nil, fmt.Errorf("group %q has no dialers", g.Name)
++	}
++	l4Proto := consts.L4ProtoStr_TCP
++	rawNet := network
++	if mn, err := netproxy.ParseMagicNetwork(network); err == nil {
++		rawNet = mn.Network
++	}
++	if strings.HasPrefix(rawNet, "udp") {
++		l4Proto = consts.L4ProtoStr_UDP
++	}
++	ipVer := consts.IpVersionStr_4
++	if host, _, err := net.SplitHostPort(addr); err == nil {
++		if ip, err := netip.ParseAddr(host); err == nil && ip.Is6() {
++			ipVer = consts.IpVersionStr_6
++		}
++	}
++	nt := &dialer.NetworkType{
++		L4Proto:         l4Proto,
++		IpVersion:       ipVer,
++		UdpHealthDomain: dialer.UdpHealthDomainData,
++	}
++
++	var excluded *dialer.Dialer
++	var lastErr error
++	for range 2 {
++		d, _, _, err := g.SelectWithExclusionResult(nt, false, excluded)
++		if errors.Is(err, ErrNoAliveDialer) && len(g.Dialers) > 0 {
++			d = g.Dialers[rand.IntN(len(g.Dialers))]
++			err = nil
++		}
++		if err != nil {
++			if lastErr != nil {
++				return nil, lastErr
++			}
++			return nil, fmt.Errorf("select from group %q: %w", g.Name, err)
++		}
++		conn, dialErr := d.DialContext(ctx, network, addr)
++		if dialErr == nil {
++			return conn, nil
++		}
++		lastErr = dialErr
++		excluded = d
++	}
++	return nil, lastErr
++}
+diff -uNr a/component/outbound/group_chain_test.go b/component/outbound/group_chain_test.go
+--- a/component/outbound/group_chain_test.go	1970-01-01 08:00:00.000000000 +0800
++++ b/component/outbound/group_chain_test.go	2026-12-31 17:40:05.182489175 +0800
+@@ -0,0 +1,179 @@
++package outbound
++
++import (
++	"context"
++	"fmt"
++	"net"
++	"net/url"
++	"strings"
++	"testing"
++	"time"
++
++	"github.com/daeuniverse/dae/common/consts"
++	"github.com/daeuniverse/dae/component/outbound/dialer"
++	D "github.com/daeuniverse/outbound/dialer"
++	"github.com/daeuniverse/outbound/netproxy"
++)
++
++type testRelayDialer struct {
++	host  string
++	onHit func(relayHost, hopAddr string)
++	peers *[]net.Conn
++}
++
++func (d *testRelayDialer) DialContext(_ context.Context, _, addr string) (netproxy.Conn, error) {
++	if d.onHit != nil {
++		d.onHit(d.host, addr)
++	}
++	if d.host == "dead:1" {
++		return nil, fmt.Errorf("relay %s down", d.host)
++	}
++	c1, c2 := net.Pipe()
++	*d.peers = append(*d.peers, c2)
++	return c1, nil
++}
++
++type testExitDialer struct {
++	server string
++	next   netproxy.Dialer
++	onDial func(target string)
++}
++
++func (d *testExitDialer) DialContext(ctx context.Context, network, addr string) (netproxy.Conn, error) {
++	if d.onDial != nil {
++		d.onDial(addr)
++	}
++	return d.next.DialContext(ctx, network, d.server)
++}
++
++func TestGroupChain(t *testing.T) {
++	var hops []string
++	var exitTargets []string
++	var peers []net.Conn
++	defer func() {
++		for _, c := range peers {
++			_ = c.Close()
++		}
++	}()
++
++	D.FromLinkRegister("test-relay", func(_ *D.ExtraOption, _ netproxy.Dialer, link string) (netproxy.Dialer, *D.Property, error) {
++		u, err := url.Parse(link)
++		if err != nil {
++			return nil, nil, err
++		}
++		return &testRelayDialer{
++			host:  u.Host,
++			peers: &peers,
++			onHit: func(relayHost, hopAddr string) {
++				hops = append(hops, relayHost+"->"+hopAddr)
++			},
++		}, &D.Property{Name: u.Host, Address: u.Host, Protocol: "test-relay", Link: link}, nil
++	})
++	D.FromLinkRegister("test-exit", func(_ *D.ExtraOption, next netproxy.Dialer, link string) (netproxy.Dialer, *D.Property, error) {
++		u, err := url.Parse(link)
++		if err != nil {
++			return nil, nil, err
++		}
++		return &testExitDialer{
++			server: u.Host,
++			next:   next,
++			onDial: func(target string) {
++				exitTargets = append(exitTargets, target)
++			},
++		}, &D.Property{Name: u.Host, Address: u.Host, Protocol: "test-exit", Link: link}, nil
++	})
++
++	groups := map[string]netproxy.Dialer{}
++	var parsedGroups []string
++	opt := &dialer.GlobalOption{
++		Log: log,
++		GroupLookup: dialer.GroupLookup{
++			OnParse: func(name string) {
++				parsedGroups = append(parsedGroups, name)
++			},
++			Lookup: func(name string) (netproxy.Dialer, error) {
++				g, ok := groups[name]
++				if !ok {
++					return nil, fmt.Errorf("unknown group %q", name)
++				}
++				return g, nil
++			},
++		},
++	}
++
++	deadRelay, err := dialer.NewFromLinkContext(context.Background(), opt, dialer.InstanceOption{DisableCheck: true}, "test-relay://dead:1", "")
++	if err != nil {
++		t.Fatalf("deadRelay: %v", err)
++	}
++	defer func() { _ = deadRelay.Close() }()
++	liveRelay, err := dialer.NewFromLinkContext(context.Background(), opt, dialer.InstanceOption{DisableCheck: true}, "test-relay://us2:1080", "")
++	if err != nil {
++		t.Fatalf("liveRelay: %v", err)
++	}
++	defer func() { _ = liveRelay.Close() }()
++
++	relayGroup := NewDialerGroup(
++		opt,
++		"Relay_US",
++		[]*dialer.Dialer{deadRelay, liveRelay},
++		[]*dialer.Annotation{{}, {}},
++		DialerSelectionPolicy{Policy: consts.DialerSelectionPolicy_MinMovingAverageLatencies},
++		nil,
++	)
++	defer func() { _ = relayGroup.Close() }()
++
++	deadRelay.MustGetLatencies10(TestNetworkType).AppendLatency(10 * time.Millisecond)
++	deadRelay.MarkAliveForReloadFallback(TestNetworkType)
++	liveRelay.MustGetLatencies10(TestNetworkType).AppendLatency(50 * time.Millisecond)
++	liveRelay.MarkAliveForReloadFallback(TestNetworkType)
++	groups["Relay_US"] = relayGroup
++
++	// 1. Valid chain: exit on left, group:// on right, with failover from dead:1 -> us2:1080.
++	chained, err := dialer.NewFromLinkContext(context.Background(), opt, dialer.InstanceOption{DisableCheck: true}, "nodemach:test-exit://exit.example:443 -> group://Relay_US", "")
++	if err != nil {
++		t.Fatalf("chained parse failed: %v", err)
++	}
++	defer func() { _ = chained.Close() }()
++	if len(parsedGroups) != 1 || parsedGroups[0] != "Relay_US" {
++		t.Fatalf("parsedGroups = %v, want [Relay_US]", parsedGroups)
++	}
++
++	conn, err := chained.DialContext(context.Background(), "tcp", "openai.com:443")
++	if err != nil {
++		t.Fatalf("chained DialContext failed: %v", err)
++	}
++	_ = conn.Close()
++
++	if len(exitTargets) != 1 || exitTargets[0] != "openai.com:443" {
++		t.Fatalf("exitTargets = %v, want [openai.com:443]", exitTargets)
++	}
++	if len(hops) != 2 || hops[0] != "dead:1->exit.example:443" || hops[1] != "us2:1080->exit.example:443" {
++		t.Fatalf("hops = %v, want failover [dead:1->exit.example:443 us2:1080->exit.example:443]", hops)
++	}
++
++	// 2. Backwards chain rejected at parse time.
++	if _, err := dialer.NewFromLinkContext(context.Background(), opt, dialer.InstanceOption{DisableCheck: true}, "group://Relay_US -> test-exit://exit.example:443", ""); err == nil {
++		t.Fatal("expected error for backwards group:// chain")
++	}
++
++	// 3. Self-cycle stops cleanly via depth guard.
++	cycleNode, err := dialer.NewFromLinkContext(context.Background(), opt, dialer.InstanceOption{DisableCheck: true}, "group://Cycle", "")
++	if err != nil {
++		t.Fatalf("cycleNode: %v", err)
++	}
++	defer func() { _ = cycleNode.Close() }()
++	cycleGroup := NewDialerGroup(
++		opt,
++		"Cycle",
++		[]*dialer.Dialer{cycleNode},
++		[]*dialer.Annotation{{}},
++		DialerSelectionPolicy{Policy: consts.DialerSelectionPolicy_Fixed, FixedIndex: 0},
++		nil,
++	)
++	defer func() { _ = cycleGroup.Close() }()
++	groups["Cycle"] = cycleGroup
++
++	if _, err := cycleNode.DialContext(context.Background(), "tcp", "openai.com:443"); err == nil || !strings.Contains(err.Error(), "chain depth exceeded") {
++		t.Fatalf("cycle DialContext err = %v, want chain depth exceeded", err)
++	}
++}
+diff -uNr a/control/control_plane.go b/control/control_plane.go
+--- a/control/control_plane.go	2026-12-31 17:40:05.160574498 +0800
++++ b/control/control_plane.go	2026-12-31 17:40:05.179574261 +0800
+@@ -673,6 +673,23 @@
+ 	if err := checkCtx("resolve subscription links"); err != nil {
+ 		return nil, err
+ 	}
++	groupDialers := make(map[string]netproxy.Dialer)
++	var chainedMu sync.Mutex
++	chainedGroups := make(map[string]struct{})
++	option.GroupLookup = dialer.GroupLookup{
++		OnParse: func(name string) {
++			chainedMu.Lock()
++			chainedGroups[name] = struct{}{}
++			chainedMu.Unlock()
++		},
++		Lookup: func(name string) (netproxy.Dialer, error) {
++			g, ok := groupDialers[name]
++			if !ok {
++				return nil, fmt.Errorf("unknown group %q in group:// chain", name)
++			}
++			return g, nil
++		},
++	}
+ 	dialerSet := outbound.NewDialerSetFromLinksContext(context.Background(), option, tagToNodeList, buildOpts.NodeDisplayTags)
+ 	core.nodeParseReport = dialerSet.ParseReport(tagToNodeList)
+ 	deferFuncs = append(deferFuncs, dialerSet.Close)
+@@ -753,6 +770,14 @@
+ 		outboundName2Id[o.Name] = uint8(i)
+ 		outboundId2Name[uint8(i)] = o.Name
+ 	}
++	for _, o := range outbounds {
++		groupDialers[o.Name] = o
++	}
++	for name := range chainedGroups {
++		if _, ok := groupDialers[name]; !ok {
++			return nil, fmt.Errorf("group://%s: group does not exist", name)
++		}
++	}
+ 	// Apply rules optimizers.
+ 	log.Infoln("Optimizing and loading routing rules (this may take a while for large rule sets)...")
+ 	if err := checkCtx("optimize routing rules"); err != nil {
+@@ -862,6 +887,9 @@
+ 	// Get referenced outbounds to limit health checks.
+ 	referencedOutbounds := builder.GetReferencedOutbounds()
+ 	if len(referencedOutbounds) > 0 {
++		for name := range chainedGroups {
++			referencedOutbounds[name] = struct{}{}
++		}
+ 		var names []string
+ 		for name := range referencedOutbounds {
+ 			names = append(names, name)
+diff -uNr a/control/control_plane_parse.go b/control/control_plane_parse.go
+--- a/control/control_plane_parse.go	2026-12-31 17:40:05.152574597 +0800
++++ b/control/control_plane_parse.go	2026-12-31 17:40:05.176574299 +0800
+@@ -87,5 +87,6 @@
+ 	}
+ 	dst.DaeDNS = src.DaeDNS
+ 	dst.TransportCacheNamespace = src.TransportCacheNamespace
++	dst.GroupLookup = src.GroupLookup
+ 	dst.SetRuntimeDependencies(src.DirectDialer, src.FullconeDirectDialer, src.SystemDNSResolver)
+ }

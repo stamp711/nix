@@ -1,0 +1,104 @@
+routing {
+
+
+  # Devices
+  # sip(10.0.10.155) -> direct # Samsung S24
+  sip(10.0.10.183) -> NATIVE # LG OLED TV
+
+
+  # ---------- fixed ----------
+ 
+  dip(geoip:private) -> direct
+  domain(geosite:private) -> direct
+  dport(123) -> direct # NTP
+
+  # Wi-Fi Calling
+  domain(suffix: 3gppnetwork.org) -> NATIVE
+  dport(500, 4500, 5061) -> NATIVE
+  dip(66.94.0.0/19, 206.29.177.36/32, 208.54.0.0/16) -> NATIVE
+
+  domain(
+    suffix: home,
+    suffix: apricity.synology.me,
+    suffix: apric.net
+  ) -> direct
+ 
+
+  # ---------- variable ----------
+
+  # Direct exceptions
+  domain(
+    geosite:oreilly, # App won't login through proxy
+    suffix: gateway.icloud.com,
+    suffix: hf-mirror.com,
+    suffix: ddns.synology.com,
+    suffix: checkip.synology.com,
+    suffix: checkipv6.synology.com,
+    suffix: c2.synology.com
+  ) -> direct
+
+  # PT
+  domain(
+    full: portcheck.transmissionbt.com,
+    full: tracker.byr.pt,
+    full: tracker-public.tjupt.org,
+    full: tracker.sjtu.edu.cn,
+    full: announce.haidan.video,
+    full: tracker.monikadesign.uk,
+    full: tracker.open.cd,
+    full: connects.icu
+  ) -> direct
+  domain(
+    suffix: byr.pt, # only allows foreign IPv6 address
+    suffix: tjupt.org
+  ) -> JAPAN
+
+  # Japan
+  domain(
+    suffix: jp,
+    suffix: eki-net.com
+  ) -> JAPAN
+
+  # US Residential / Anti-Airport
+  domain(
+    geosite:paypal,
+    geosite:ibkr,
+    geosite:category-ai-!cn,
+    geosite:github,
+    geosite:cloudflare,
+    geosite:ycombinator,
+    geosite:internet-archive,
+    geosite:reddit,
+    geosite:hbo
+  ) -> NATIVE
+  domain(
+    suffix: tello.com,
+    suffix: t-mobile.com,
+    suffix: tradingview.com,
+    suffix: acm.org,
+    suffix: freedesktop.org,
+    suffix: numtide.com
+  ) -> NATIVE
+
+ 
+  # ---------- variable lists ----------
+  domain(
+    # geosite:apple@cn,
+    geosite:category-stun,
+    geosite:category-public-tracker,
+    geosite:category-game-platforms-download@cn
+  ) -> direct
+
+
+  # ---------- finals ----------
+
+  domain(geosite:geolocation-!cn@cn) -> direct
+  domain(geosite:geolocation-!cn) -> PROXY
+  domain(geosite:geolocation-cn@!cn) -> PROXY
+  domain(geosite:geolocation-cn) -> direct
+  domain(geosite:tld-cn) -> direct
+  dip(geoip:cn) -> direct
+
+  fallback: PROXY
+
+}

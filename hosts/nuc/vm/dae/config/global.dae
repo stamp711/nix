@@ -1,0 +1,5 @@
+global {
+  lan_interface: eth0
+  auto_config_kernel_parameter: true
+  disable_waiting_network: true
+}
