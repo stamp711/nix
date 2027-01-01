@@ -1011,11 +1011,11 @@
     "rex-pack": {
       "flake": false,
       "locked": {
-        "lastModified": 1798652424,
-        "narHash": "sha256-GrlVDodTLtxfmUZMAG4Tx5m/SL1e2bU+qcdepr7YqCw=",
+        "lastModified": 1798756805,
+        "narHash": "sha256-7RGQycmKHOKaZI7WPsAB7edeNGwe6gO4sKrhBQ/QPVE=",
         "owner": "boundsj",
         "repo": "rex-pack",
-        "rev": "6d722117b4c991136bea5593d40f3e181309f625",
+        "rev": "96f6f149fa0c2cf50a05f1df97ca635cf05dcf2b",
         "type": "github"
       },
       "original": {
