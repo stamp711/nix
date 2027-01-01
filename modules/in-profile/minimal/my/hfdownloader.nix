@@ -44,7 +44,7 @@
 
           port = lib.mkOption {
             type = lib.types.port;
-            default = 8090;
+            default = 4335; # T9 for "hfdl".
             description = "Port the web UI listens on.";
           };
 
