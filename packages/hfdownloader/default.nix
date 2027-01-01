@@ -5,13 +5,13 @@
     {
       packages.hfdownloader = pkgs.buildGoModule (finalAttrs: {
         pname = "hfdownloader";
-        version = "3.4.0";
+        version = "3.6.0";
 
         src = pkgs.fetchFromGitHub {
           owner = "bodaay";
           repo = "HuggingFaceModelDownloader";
           tag = "v${finalAttrs.version}";
-          hash = "sha256-ucZGYzOvBt0P7GiraqJ8bzO3kpT+LUy6Rct9UM6pIKY=";
+          hash = "sha256-69yt7+rl//SNf5lO5x2LLCnYpa7C3OX5cUpB34dY39A=";
         };
         vendorHash = "sha256-7VBPA2f8Ts/wu4ocJAzLt5n+poYCaMKeUtiB6d3Azgw=";
 
