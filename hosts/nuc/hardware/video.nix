@@ -9,6 +9,7 @@
       # NVIDIA proprietary driver with open kernel module
       services.xserver.videoDrivers = [ "nvidia" ];
       hardware.nvidia.open = true;
+      hardware.nvidia-container-toolkit.enable = true;
 
       # Turn off NVIDIA GPU's on-card LED
       systemd.services.gpu-led-off = {

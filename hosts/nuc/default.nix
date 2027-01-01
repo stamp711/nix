@@ -41,6 +41,11 @@ in
       }
 
       {
+        systemd.settings.Manager.DefaultLimitMEMLOCK = "infinity";
+        systemd.user.settings.Manager.DefaultLimitMEMLOCK = "infinity";
+      }
+
+      {
         my.smbMounts.nas.server = lib.mkForce "10.0.10.2";
         my.smbMounts.nas.shares = {
           Dropbox.rw = true;

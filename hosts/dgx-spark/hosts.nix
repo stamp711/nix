@@ -31,6 +31,11 @@ let
           age.identityPaths = [ "${./agenix/${hostname}/key.tpm}" ];
         }
 
+        {
+          systemd.settings.Manager.DefaultLimitMEMLOCK = "infinity";
+          systemd.user.settings.Manager.DefaultLimitMEMLOCK = "infinity";
+        }
+
         (self.lib.mkHomeModule {
           inherit username;
           modules = [
