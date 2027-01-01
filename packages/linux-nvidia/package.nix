@@ -70,17 +70,14 @@ in
     nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ removeReferencesTo ];
     # Host tools (e.g. resolve_btfids) include glibc's Linux 7.2+ arm64 UAPI headers
     # (<asm/ptrace.h>, <asm/sigcontext.h>) while shadowing <linux/types.h> from tools/include/.
-    # TODO: remove once NV-Kernels includes __u128 in tools/include/{,uapi/}linux/types.h.
+    # NV-Kernels now defines __u128 itself in tools/include/linux/types.h, but the
+    # tools/include/uapi/linux/types.h copy still lacks it.
+    # TODO: remove once NV-Kernels includes __u128 in tools/include/uapi/linux/types.h.
     postPatch = (old.postPatch or "") + ''
-      for f in tools/include/linux/types.h tools/include/uapi/linux/types.h; do
-        if grep -q '__u128' "$f"; then
-          echo "linux-nvidia: $f now defines __u128, drop this workaround" >&2
-          exit 1
-        fi
-      done
-      substituteInPlace tools/include/linux/types.h --replace-fail \
-        '#include <asm/posix_types.h>' \
-        $'#include <asm/posix_types.h>\n#ifdef __SIZEOF_INT128__\ntypedef __signed__ __int128 __s128 __attribute__((aligned(16)));\ntypedef unsigned __int128 __u128 __attribute__((aligned(16)));\n#endif'
+      if grep -q '__u128' tools/include/uapi/linux/types.h; then
+        echo "linux-nvidia: tools/include/uapi/linux/types.h now defines __u128, drop this workaround" >&2
+        exit 1
+      fi
       substituteInPlace tools/include/uapi/linux/types.h --replace-fail \
         '#ifndef __ASSEMBLER__' \
         $'#ifndef __ASSEMBLER__\n#ifdef __SIZEOF_INT128__\ntypedef __signed__ __int128 __s128 __attribute__((aligned(16)));\ntypedef unsigned __int128 __u128 __attribute__((aligned(16)));\n#endif'

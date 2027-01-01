@@ -1,6 +1,6 @@
 let
-  # Release tag resolves to 15ed309b952d98e7c13bdc3cd0e32222308a1cc6.
-  tag = "Ubuntu-nvidia-7.0-7.0.0-1020.20_24.04.1";
+  # Release tag resolves to 16b568a79f2406d7129c3ba0e15a84b04a28f31d.
+  tag = "Ubuntu-nvidia-7.0-7.0.0-1030.32_24.04.1";
   version = "7.0.14";
 in
 {
@@ -19,6 +19,6 @@ in
   src = builtins.fetchTree {
     type = "tarball";
     url = "https://github.com/NVIDIA/NV-Kernels/archive/refs/tags/${tag}.tar.gz";
-    narHash = "sha256-mfx3nfVfjXB2Og9i6V4flD2RwbsUcmp9YclWd28MysE=";
+    narHash = "sha256-bJLETYZi03h207MCX38f4JOqMkwPq+7ykfGCtTCCE1w=";
   };
 }
